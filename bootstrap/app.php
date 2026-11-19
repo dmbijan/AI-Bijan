@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi(); // SPA guna sesi cookie + CSRF (Sanctum)
 
+        // Di belakang proksi tempatan (Cloudflare tunnel → 127.0.0.1): percayai
+        // X-Forwarded-Proto supaya pautan & cookie dijana sebagai https.
+        $middleware->trustProxies(at: ['127.0.0.1', '::1']);
+
         // AUDIT BAB 90 (S1): rate limiting global — perlindungan abuse/brute-force
         $middleware->api(prepend: [
             \App\Http\Middleware\ThrottleRequests::class,
