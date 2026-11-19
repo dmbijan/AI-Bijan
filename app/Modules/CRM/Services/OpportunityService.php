@@ -144,12 +144,14 @@ class OpportunityService
         return [
             'total_opportunities' => (clone $query)->active()->count(),
             'total_pipeline_value' => (clone $query)->active()->sum('estimated_value'),
-            'total_expected_revenue' => (clone $query)->active()->sum(fn($opp) => $opp->expectedRevenue()),
+            'total_expected_revenue' => (clone $query)->active()->get()->sum(fn($opp) => $opp->expectedRevenue()),
             'by_stage' => $pipelineByStage,
             'won_this_month' => (clone $query)->where('stage', 'closed_won')
+                ->whereYear('actual_close_date', now()->year)
                 ->whereMonth('actual_close_date', now()->month)
                 ->count(),
             'lost_this_month' => (clone $query)->where('stage', 'closed_lost')
+                ->whereYear('actual_close_date', now()->year)
                 ->whereMonth('actual_close_date', now()->month)
                 ->count(),
         ];
@@ -167,6 +169,7 @@ class OpportunityService
             ->where('next_action_date', '<=', now()->addDays($daysAhead))
             ->orderBy('next_action_date')
             ->with(['customer', 'owner'])
-            ->get();
+            ->get()
+            ->all();
     }
 }

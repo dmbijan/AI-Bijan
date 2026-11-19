@@ -1247,7 +1247,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('crm/opportunities/{id}', [\App\Modules\CRM\Http\Controllers\OpportunityController::class, 'show'])->whereNumber('id');
             Route::get('crm/quotations', [\App\Modules\CRM\Http\Controllers\QuotationController::class, 'index']);
             Route::get('crm/quotations/{id}', [\App\Modules\CRM\Http\Controllers\QuotationController::class, 'show'])->whereNumber('id');
-            Route::get('crm/statistics/leads', [\App\Modules\CRM\Http\Controllers\LeadController::class, 'getStatistics']);
+            Route::get('crm/statistics/leads', [\App\Modules\CRM\Http\Controllers\LeadController::class, 'statistics']);
             Route::get('crm/statistics/pipeline', [\App\Modules\CRM\Http\Controllers\OpportunityController::class, 'getPipelineSummary']);
             Route::get('crm/statistics/quotations', [\App\Modules\CRM\Http\Controllers\QuotationController::class, 'getStatistics']);
             Route::get('crm/follow-ups', [\App\Modules\CRM\Http\Controllers\OpportunityController::class, 'getFollowUps']);
