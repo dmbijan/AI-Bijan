@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 return [
     App\Modules\AIAgents\AIAgentsServiceProvider::class,

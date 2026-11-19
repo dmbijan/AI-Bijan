@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 /**
  * Konfigurasi B-Entitlement (BAB 90).
