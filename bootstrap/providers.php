@@ -1,8 +1,23 @@
-<?php
+﻿<?php
 
 return [
     App\Modules\AIAgents\AIAgentsServiceProvider::class,
     App\Modules\AIGateway\AIGatewayServiceProvider::class,
+    App\Modules\OpenGenAI\OpenGenAIServiceProvider::class,
+    App\Modules\VoiceStudio\VoiceStudioServiceProvider::class,
+    App\Modules\OpenWhispr\OpenWhisprServiceProvider::class,
+    App\Modules\OpenSEO\OpenSeoServiceProvider::class,
+    App\Modules\Workspace\WorkspaceServiceProvider::class,
+    App\Modules\WorkManagement\WorkManagementServiceProvider::class,
+    App\Modules\Scheduling\SchedulingServiceProvider::class,
+    App\Modules\SharedInbox\SharedInboxServiceProvider::class,
+    App\Modules\ScreenRecorder\ScreenRecorderServiceProvider::class,
+    App\Modules\VideoStudio\VideoStudioServiceProvider::class,
+    App\Modules\POSBpos\POSBposServiceProvider::class,
+    App\Modules\OmniOrder\OmniOrderServiceProvider::class,
+    App\Modules\SocialBridge\SocialBridgeServiceProvider::class,
+    App\Modules\ContentForge\ContentForgeServiceProvider::class,
+    App\Modules\WhatsAppSuite\WhatsAppSuiteServiceProvider::class,
     App\Modules\TeamAI\TeamAIServiceProvider::class,
     App\Modules\ADE\ADEServiceProvider::class,
     App\Modules\Affiliate\AffiliateServiceProvider::class,
@@ -18,6 +33,7 @@ return [
     App\Modules\CRM\CRMServiceProvider::class,
     App\Modules\Cod\CodServiceProvider::class,
     App\Modules\Billing\BillingServiceProvider::class,
+    App\Modules\BLive\BLiveServiceProvider::class,
     App\Modules\Community\CommunityServiceProvider::class,
     App\Modules\ContentStudio\ContentStudioServiceProvider::class,
     App\Modules\DocumentAI\DocumentAIServiceProvider::class,

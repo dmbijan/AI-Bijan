@@ -232,6 +232,259 @@ $definisi = [
     // ===== PERSONAL AI =====
     ['PersonalTasks', 'PersonalTaskResource', 'PersonalTask',
         'tugasan-saya', 'Tugasan', 'Tugasan Saya', 'heroicon-o-check-circle', 'Automasi', 83, 'personal_ai', true],
+
+    // ===== INTEGRASI 2026 (15 modul) =====
+    // Setiap modul: 1-2 resource utama. Model '&' bermaksud "model ini".
+
+    // 1. OpenGenAI — enjin generatif
+    ['GenAiProviders', 'GenAiProviderResource', 'GenAiProvider',
+        'penyedia-ai', 'Penyedia AI', 'Penyedia AI', 'heroicon-o-cpu-chip', 'Integrasi AI', 10, 'open_gen_ai', true],
+    ['GenAiJobs', 'GenAiJobResource', 'GenAiJob',
+        'penjanaan-ai', 'Penjanaan', 'Penjanaan AI', 'heroicon-o-sparkles', 'Integrasi AI', 11, 'open_gen_ai', false],
+
+    // 2. VoiceStudio — enjin suara
+    ['VoiceProfiles', 'VoiceProfileResource', 'VoiceProfile',
+        'profil-suara', 'Profil Suara', 'Profil Suara', 'heroicon-o-microphone', 'Integrasi AI', 12, 'voice_studio', true],
+    ['VoiceTracks', 'VoiceTrackResource', 'VoiceTrack',
+        'rakaman-suara', 'Rakaman Suara', 'Rakaman Suara', 'heroicon-o-musical-note', 'Integrasi AI', 13, 'voice_studio', false],
+
+    // 3. OpenWhispr — diktasi
+    ['DictationSessions', 'DictationSessionResource', 'DictationSession',
+        'sesi-diktasi', 'Sesi Diktasi', 'Sesi Diktasi', 'heroicon-o-hand-raised', 'Integrasi AI', 14, 'open_whispr', false],
+    ['DictationVocabularies', 'DictationVocabularyResource', 'DictationVocabulary',
+        'kamus-diktasi', 'Kamus', 'Kamus Diktasi', 'heroicon-o-book-open', 'Integrasi AI', 15, 'open_whispr', true],
+
+    // 4. OpenSEO — intel kompetitif
+    ['SeoProjects', 'SeoProjectResource', 'SeoProject',
+        'projek-seo', 'Projek SEO', 'Projek SEO', 'heroicon-o-chart-bar', 'Integrasi AI', 16, 'open_seo', true],
+    ['SeoKeywordResearch', 'SeoKeywordResearchResource', 'SeoKeywordResearch',
+        'kata-kunci-seo', 'Kata Kunci', 'Kata Kunci SEO', 'heroicon-o-magnifying-glass', 'Integrasi AI', 17, 'open_seo', true],
+
+    // 5. Workspace — dokumen kolaboratif
+    ['WorkspaceSpaces', 'WorkspaceSpaceResource', 'WorkspaceSpace',
+        'ruang-kerja', 'Ruang Kerja', 'Ruang Kerja', 'heroicon-o-square-3-stack-3d', 'Integrasi AI', 18, 'workspace', true],
+    ['WorkspacePages', 'WorkspacePageResource', 'WorkspacePage',
+        'halaman', 'Halaman', 'Halaman', 'heroicon-o-document-text', 'Integrasi AI', 19, 'workspace', true],
+
+    // 6. WorkManagement — pengurusan kerja
+    ['ProjectTimelines', 'ProjectTimelineResource', 'ProjectTimeline',
+        'garis-masa', 'Garis Masa', 'Garis Masa Projek', 'heroicon-o-chart-pie', 'Operasi', 70, 'work_management', true],
+    ['ProjectPortfolios', 'ProjectPortfolioResource', 'ProjectPortfolio',
+        'portfolio-projek', 'Portfolio', 'Portfolio Projek', 'heroicon-o-rectangle-group', 'Operasi', 71, 'work_management', true],
+
+    // 7. Scheduling — penjadualan
+    ['SchedulingLinks', 'SchedulingLinkResource', 'SchedulingLink',
+        'pautan-jadwal', 'Pautan Jadwal', 'Pautan Jadwal', 'heroicon-o-calendar-days', 'Operasi', 72, 'scheduling', true],
+    ['SchedulingSlots', 'SchedulingSlotResource', 'SchedulingSlot',
+        'slot-jadwal', 'Slot', 'Slot Jadwal', 'heroicon-o-clock', 'Operasi', 73, 'scheduling', false],
+
+    // 8. SharedInbox — peti masuk bersama
+    ['SharedInboxes', 'SharedInboxResource', 'SharedInbox',
+        'peti-masuk', 'Peti Masuk', 'Peti Masuk Bersama', 'heroicon-o-inbox-stack', 'Sokongan', 90, 'shared_inbox', true],
+    ['InboxConversations', 'InboxConversationResource', 'InboxConversation',
+        'perbincangan', 'Perbincangan', 'Perbincangan', 'heroicon-o-chat-bubble-left-right', 'Sokongan', 91, 'shared_inbox', true],
+
+    // 9. ScreenRecorder — rakaman skrin
+    ['ScreenRecordings', 'ScreenRecordingResource', 'ScreenRecording',
+        'rakaman-skrin', 'Rakaman Skrin', 'Rakaman Skrin', 'heroicon-o-video-camera', 'Integrasi AI', 20, 'screen_recorder', true],
+
+    // 10. VideoStudio — orkestrasi video
+    ['VideoProjects', 'VideoProjectResource', 'VideoProject',
+        'projek-video', 'Projek Video', 'Projek Video', 'heroicon-o-film', 'Integrasi AI', 21, 'video_studio', true],
+    ['VideoBrandKits', 'VideoBrandKitResource', 'VideoBrandKit',
+        'jenama-video', 'Jenama Video', 'Jenama Video', 'heroicon-o-swatch', 'Integrasi AI', 22, 'video_studio', true],
+
+    // 11. POSBpos — ciri POS lanjutan
+    ['PosGiftCards', 'PosGiftCardResource', 'PosGiftCard',
+        'kad-hadiah', 'Kad Hadiah', 'Kad Hadiah', 'heroicon-o-gift', 'Jualan', 25, 'pos', true],
+    ['PosTableReservations', 'PosTableReservationResource', 'PosTableReservation',
+        'tempahan-meja', 'Tempahan Meja', 'Tempahan Meja', 'heroicon-o-calendar', 'Jualan', 26, 'pos', true],
+    ['PosFoodCourts', 'PosFoodCourtResource', 'PosFoodCourt',
+        'food-court', 'Food Court', 'Food Court', 'heroicon-o-building-storefront', 'Jualan', 27, 'pos', true],
+    ['PosOnlineStores', 'PosOnlineStoreResource', 'PosOnlineStore',
+        'kedai-online', 'Kedai Online', 'Kedai Online', 'heroicon-o-globe-alt', 'Jualan', 28, 'pos', true],
+
+    // 12. OmniOrder — pesanan omnichannel
+    ['OmniOrders', 'OmniOrderResource', 'OmniOrder',
+        'pesanan-omnichannel', 'Pesanan', 'Pesanan Omnichannel', 'heroicon-o-shopping-bag', 'Jualan', 29, 'omni_order', true],
+    ['OmniCouriers', 'OmniCourierResource', 'OmniCourier',
+        'kurier', 'Kurier', 'Kurier', 'heroicon-o-truck', 'Jualan', 30, 'omni_order', true],
+
+    // 13. SocialBridge — terhindar silang
+    ['SocialAccounts', 'SocialAccountResource', 'SocialAccount',
+        'akaun-sosial', 'Akaun Sosial', 'Akaun Sosial', 'heroicon-o-share', 'Pemasaran', 64, 'social_bridge', true],
+    ['SocialPosts', 'SocialPostResource', 'SocialPost',
+        'catatan-sosial', 'Catatan', 'Catatan Sosial', 'heroicon-o-pencil-square', 'Pemasaran', 63, 'social_bridge', true],
+
+    // 14. ContentForge — kandungan & SEO
+    ['ContentDocuments', 'ContentDocumentResource', 'ContentDocument',
+        'dokumen-kandungan', 'Dokumen', 'Dokumen Kandungan', 'heroicon-o-pencil', 'Pemasaran', 68, 'content_forge', true],
+    ['ContentSites', 'ContentSiteResource', 'ContentSite',
+        'laman-kandungan', 'Laman', 'Laman Kandungan', 'heroicon-o-globe-alt', 'Pemasaran', 69, 'content_forge', true],
+
+    // 15. WhatsAppSuite — automasi WhatsApp
+    ['WaDevices', 'WaDeviceResource', 'WaDevice',
+        'peranti-wa', 'Peranti', 'Peranti WhatsApp', 'heroicon-o-device-phone-mobile', 'Sokongan', 92, 'whatsapp_suite', true],
+    ['WaCampaigns', 'WaCampaignResource', 'WaCampaign',
+        'kempen-wa', 'Kempen', 'Kempen WhatsApp', 'heroicon-o-megaphone', 'Sokongan', 93, 'whatsapp_suite', true],
+    ['WaContacts', 'WaContactResource', 'WaContact',
+        'kontak-wa', 'Kontak', 'Kontak WhatsApp', 'heroicon-o-users', 'Sokongan', 94, 'whatsapp_suite', true],
+
+    // ===== UI MODUL BAKI (20 modul tanpa Filament) =====
+    // 1. AIGateway — katalog model & wallet kredit
+    ['AiModels', 'AiModelResource', 'AiModel',
+        'model-ai', 'Model AI', 'Model AI', 'heroicon-o-cpu-chip', 'AI', 5, 'ai_gateway', false],
+    ['AiUsageEvents', 'AiUsageEventResource', 'AiUsageEvent',
+        'penggunaan-ai', 'Penggunaan AI', 'Penggunaan AI', 'heroicon-o-chart-bar', 'AI', 6, 'ai_gateway', false],
+
+    // 2. Billing — langganan & reseller
+    ['BillingSubscriptions', 'BillingSubscriptionResource', 'BillingSubscription',
+        'langganan', 'Langganan', 'Langganan', 'heroicon-o-credit-card', 'Kewangan', 12, 'billing', false],
+    ['Resellers', 'ResellerResource', 'Reseller',
+        'reseller', 'Reseller', 'Reseller', 'heroicon-o-user-group', 'Kewangan', 13, 'billing', true],
+    ['ResellerCommissions', 'ResellerCommissionResource', 'ResellerCommission',
+        'komisen-reseller', 'Komisen', 'Komisen Reseller', 'heroicon-o-banknotes', 'Kewangan', 14, 'billing', false],
+
+    // 3. BrainHub — insight, ramalan, cadangan
+    ['BrainInsights', 'InsightResource', 'Insight',
+        'insight', 'Insight', 'Insight', 'heroicon-o-light-bulb', 'Intelijen', 11, 'brainhub', false],
+    ['BrainForecasts', 'ForecastResource', 'Forecast',
+        'ramalan', 'Ramalan', 'Ramalan', 'heroicon-o-arrow-trending-up', 'Intelijen', 12, 'brainhub', false],
+    ['BrainRecommendations', 'RecommendationResource', 'Recommendation',
+        'cadangan', 'Cadangan', 'Cadangan', 'heroicon-o-sparkles', 'Intelijen', 13, 'brainhub', false],
+
+    // 4. COGS — kos produk
+    ['ProductCosts', 'ProductCostResource', 'ProductCost',
+        'kos-produk', 'Kos Produk', 'Kos Produk', 'heroicon-o-calculator', 'Kewangan', 15, 'finance', false],
+    ['CostComponents', 'CostComponentResource', 'CostComponent',
+        'komponen-kos', 'Komponen Kos', 'Komponen Kos', 'heroicon-o-puzzle-piece', 'Kewangan', 16, 'finance', false],
+
+    // 5. Community — ruang komuniti
+    ['CommunitySpaces', 'CommunitySpaceResource', 'CommunitySpace',
+        'ruang-komuniti', 'Ruang', 'Ruang Komuniti', 'heroicon-o-users', 'Komuniti', 75, 'community', true],
+    ['CommunityPosts', 'CommunityPostResource', 'CommunityPost',
+        'post-komuniti', 'Post', 'Post Komuniti', 'heroicon-o-chat-bubble-oval-left-ellipsis', 'Komuniti', 76, 'community', true],
+
+    // 6. Entitlement — plan, grant, had
+    ['EntitlementGrants', 'EntitlementGrantResource', 'EntitlementGrant',
+        'grant-modul', 'Grant Modul', 'Grant Modul', 'heroicon-o-key', 'Tetapan', 95, 'entitlement', true],
+    ['PlanLimits', 'PlanLimitResource', 'PlanLimit',
+        'had-plan', 'Had Plan', 'Had Plan', 'heroicon-o-adjustments-horizontal', 'Tetapan', 96, 'entitlement', true],
+    ['UsageCounters', 'UsageCounterResource', 'UsageCounter',
+        'kaunter-guna', 'Kaunter', 'Kaunter Guna', 'heroicon-o-chart-pie', 'Tetapan', 97, 'entitlement', false],
+
+    // 7. ExecutiveAI — ringkasan eksekutif
+    ['ExecutiveBriefings', 'ExecutiveBriefingResource', 'ExecutiveBriefing',
+        'ringkasan-eksekutif', 'Ringkasan', 'Ringkasan Eksekutif', 'heroicon-o-presentation-chart-bar', 'AI', 7, 'executive_ai', false],
+
+    // 8. Fundamental — pemerSaatan & amaran
+    ['MetricSnapshots', 'MetricSnapshotResource', 'MetricSnapshot',
+        'metrik-pemantauan', 'Metrik', 'Metrik Pemantauan', 'heroicon-o-chart-bar', 'Tetapan', 98, 'fundamental', false],
+    ['AlertRules', 'AlertRuleResource', 'AlertRule',
+        'peraturan-amaran', 'Peraturan Amaran', 'Peraturan Amaran', 'heroicon-o-exclamation-triangle', 'Tetapan', 99, 'fundamental', true],
+    ['RestoreDrills', 'RestoreDrillResource', 'RestoreDrill',
+        'latihan-pulih', 'Latihan Pulih', 'Latihan Pemulihan', 'heroicon-o-arrow-path', 'Tetapan', 100, 'fundamental', false],
+
+    // 9. Helpdesk — resource 'Tickets' sudah wujud dalam definisi atas
+    // 10. Inventory — 'Items' juga sudah wujud; tambah Gudang sahaja
+    ['Warehouses', 'WarehouseResource', 'Warehouse',
+        'gudang', 'Gudang', 'Gudang', 'heroicon-o-building-storefront', 'Inventori', 12, 'inventory', true],
+
+    // 11. Link — dynamic links & kad digital
+    ['LinkPages', 'LinkPageResource', 'LinkPage',
+        'laman-pautan', 'Laman Pautan', 'Laman Pautan', 'heroicon-o-link', 'Pemasaran', 67, 'link', true],
+    ['DigitalCards', 'DigitalCardResource', 'DigitalCard',
+        'kad-digital', 'Kad Digital', 'Kad Digital', 'heroicon-o-identification', 'Pemasaran', 62, 'link', true],
+
+    // 12. LiveSupport — saluran & panggilan
+    ['LiveSupportChannels', 'LiveSupportChannelResource', 'LiveSupportChannel',
+        'saluran-sokongan', 'Saluran', 'Saluran Sokongan', 'heroicon-o-phone', 'Sokongan', 96, 'live_support', true],
+    ['LiveSupportCalls', 'LiveSupportCallResource', 'LiveSupportCall',
+        'panggilan-sokongan', 'Panggilan', 'Panggilan Sokongan', 'heroicon-o-device-phone-mobile', 'Sokongan', 97, 'live_support', false],
+
+    // 13. Manufacturing — BOM & work order
+    ['Boms', 'BomResource', 'Bom',
+        'resen-pengeluaran', 'Resen', 'Resen Pengeluaran', 'heroicon-o-clipboard-document-list', 'Inventori', 13, 'manufacturing', true],
+    ['WorkOrders', 'WorkOrderResource', 'WorkOrder',
+        'perintah-kerja', 'Perintah Kerja', 'Perintah Kerja', 'heroicon-o-wrench-screwdriver', 'Inventori', 14, 'manufacturing', true],
+
+    // 14. McpStudio — alat & sesi MCP
+    ['McpTools', 'McpToolResource', 'McpTool',
+        'alat-mcp', 'Alat', 'Alat MCP', 'heroicon-o-wrench', 'AI', 8, 'mcp_studio', true],
+    ['McpSessions', 'McpSessionResource', 'McpSession',
+        'sesi-mcp', 'Sesi', 'Sesi MCP', 'heroicon-o-server-stack', 'AI', 9, 'mcp_studio', false],
+
+    // 15. MediaEditor — projek & template
+    ['MediaProjects', 'MediaProjectResource', 'MediaProject',
+        'projek-media', 'Projek Media', 'Projek Media', 'heroicon-o-film', 'Media', 20, 'media_editor', true],
+    ['MediaTemplates', 'MediaTemplateResource', 'MediaTemplate',
+        'templat-media', 'Templat', 'Templat Media', 'heroicon-o-swatch', 'Media', 21, 'media_editor', true],
+
+    // 16. ProofOfValue — metrik hasil
+    ['PovMetrics', 'PovMetricResource', 'PovMetric',
+        'metrik-hasil', 'Metrik Hasil', 'Metrik Hasil', 'heroicon-o-chart-bar', 'Intelijen', 14, 'proof_of_value', true],
+    ['PovReadings', 'PovReadingResource', 'PovReading',
+        'bacaan-hasil', 'Bacaan', 'Bacaan Hasil', 'heroicon-o-book-open', 'Intelijen', 15, 'proof_of_value', false],
+
+    // 17. SalesCopilot — brief prospek & analisis balasan
+    ['SalesCopilotProspects', 'SalesCopilotProspectResource', 'Prospect',
+        'prospekt-jualan', 'Prospek Jualan', 'Prospek Jualan', 'heroicon-o-sparkles', 'Jualan', 33, 'sales_copilot', false],
+
+    // 18. SignDocs — dokumen & tandatangan
+    ['Documents', 'DocumentResource', 'Document',
+        'dokumen', 'Dokumen', 'Dokumen', 'heroicon-o-document-text', 'Dokumen', 12, 'sign_docs', true],
+    ['Signatures', 'SignatureResource', 'Signature',
+        'tandatangan', 'Tandatangan', 'Tandatangan', 'heroicon-o-pencil', 'Dokumen', 13, 'sign_docs', true],
+    ['SignTemplates', 'TemplateResource', 'Template',
+        'templat-tandatangan', 'Templat', 'Templat Tandatangan', 'heroicon-o-document-duplicate', 'Dokumen', 14, 'sign_docs', true],
+
+    // 19. TeamAI — repositori & aset pasukan
+    ['TeamAiRepositories', 'TeamAiRepositoryResource', 'TeamAiRepository',
+        'repositori-pasukan', 'Repositori', 'Repositori Pasukan', 'heroicon-o-rectangle-group', 'AI', 10, 'team_ai', true],
+    ['TeamAiAssets', 'TeamAiAssetResource', 'TeamAiAsset',
+        'aset-pasukan', 'Aset', 'Aset Pasukan', 'heroicon-o-cube-transparent', 'AI', 11, 'team_ai', true],
+
+    // 20. WorkflowStudio — aliran kerja
+    ['Workflows', 'WorkflowResource', 'Workflow',
+        'aliran-kerja', 'Aliran Kerja', 'Aliran Kerja', 'heroicon-o-puzzle-piece', 'Automasi', 84, 'workflow_studio', true],
+    ['WorkflowTemplates', 'WorkflowTemplateResource', 'WorkflowTemplate',
+        'templat-aliran', 'Templat Aliran', 'Templat Aliran Kerja', 'heroicon-o-document-duplicate', 'Automasi', 85, 'workflow_studio', true],
+
+    // 21. BLive — host digital, sesi langsung & penstriman
+    ['LiveAvatars', 'LiveAvatarResource', 'Avatar',
+        'avatar-live', 'Avatar', 'Avatar Live', 'heroicon-o-user-circle', 'Live', 40, 'blive', true],
+    ['LiveHostPersonalities', 'LiveHostPersonalityResource', 'HostPersonality',
+        'personaliti-hos', 'Personaliti Hos', 'Personaliti Hos', 'heroicon-o-face-smile', 'Live', 41, 'blive', true],
+    ['LiveSessions', 'LiveSessionResource', 'LiveSession',
+        'sesi-live', 'Sesi Live', 'Sesi Live', 'heroicon-o-video-camera', 'Live', 42, 'blive', false],
+    ['LiveStreamDestinations', 'LiveStreamDestinationResource', 'StreamDestination',
+        'saluran-penarahan', 'Saluran', 'Saluran Penstriman', 'heroicon-o-signal', 'Live', 43, 'blive', true],
+    ['LiveMessages', 'LiveMessageResource', 'LiveMessage',
+        'mesej-live', 'Mesej', 'Mesej Live', 'heroicon-o-chat-bubble-left-right', 'Live', 44, 'blive', false],
+    ['LiveModerationEvents', 'LiveModerationEventResource', 'ModerationEvent',
+        'moderasi-live', 'Moderasi', 'Moderasi Live', 'heroicon-o-shield-check', 'Live', 45, 'blive', false],
+    ['LiveRenderJobs', 'LiveRenderJobResource', 'RenderJob',
+        'kerja-render', 'Kerja Render', 'Kerja Render', 'heroicon-o-cpu-chip', 'Live', 46, 'blive', false],
+    ['LiveConsentRecords', 'LiveConsentRecordResource', 'ConsentRecord',
+        'kebenaran-live', 'Kebenaran', 'Kebenaran Live', 'heroicon-o-clipboard-document-check', 'Live', 47, 'blive', false],
+    ['LiveMetrics', 'LiveMetricResource', 'LiveMetric',
+        'metrik-live', 'Metrik', 'Metrik Live', 'heroicon-o-chart-bar-square', 'Live', 48, 'blive', false],
+    ['LiveControls', 'LiveControlResource', 'LiveControl',
+        'kawalan-live', 'Kawalan', 'Kawalan Live', 'heroicon-o-adjustments-horizontal', 'Live', 49, 'blive', false],
+
+    // 22. McpStudio — pelayan Model Context Protocol
+    ['McpTools', 'McpToolResource', 'McpTool',
+        'alat-mcp', 'Alat MCP', 'Alat MCP', 'heroicon-o-wrench-screwdriver', 'Integrasi', 50, 'mcp', true],
+    ['McpResources', 'McpResourceResource', 'McpResource',
+        'sumber-mcp', 'Sumber MCP', 'Sumber MCP', 'heroicon-o-circle-stack', 'Integrasi', 51, 'mcp', true],
+    ['McpPrompts', 'McpPromptResource', 'McpPrompt',
+        'prompt-mcp', 'Prompt', 'Prompt MCP', 'heroicon-o-command-line', 'Integrasi', 52, 'mcp', true],
+    ['McpSessions', 'McpSessionResource', 'McpSession',
+        'sesi-mcp', 'Sesi MCP', 'Sesi MCP', 'heroicon-o-arrow-path', 'Integrasi', 53, 'mcp', false],
+    ['McpExecutions', 'McpExecutionResource', 'McpExecution',
+        'pelaksanaan-mcp', 'Pelaksanaan', 'Pelaksanaan MCP', 'heroicon-o-play-circle', 'Integrasi', 54, 'mcp', false],
+    ['McpAuditLogs', 'McpAuditLogResource', 'McpAuditLog',
+        'log-mcp', 'Log Audit', 'Log Audit MCP', 'heroicon-o-clipboard-document-list', 'Integrasi', 55, 'mcp', false],
 ];
 
 $ditulis = 0;
@@ -239,6 +492,16 @@ $dilangkau = [];
 
 foreach ($definisi as $d) {
     [$folder, $kelas, $modelPendek, $slug, $label, $plural, $ikon, $kumpulan, $sort, $ns, $bolehCipta] = $d;
+
+    // ⚠️ Sahkan ikon benar-benar wujud dalam blade-heroicons. Ikon yang
+    // tidak sah menyebabkan 500 pada render Filament — semak di sini
+    // supaya penjana gagal cepat dan bukannya menapis render.
+    $ikonFail = __DIR__.'/../vendor/blade-ui-kit/blade-heroicons/resources/svg/o-'.substr($ikon, strlen('heroicon-o-')).'.svg';
+    if (! file_exists($ikonFail)) {
+        $ikonBenar = 'heroicon-o-cube';
+        $dilangkau[] = "{$kelas} ⚠ ikon tidak sah: {$ikon} → {$ikonBenar}";
+        $ikon = $ikonBenar;
+    }
 
     // Cari kelas penuh: App\Modules\<Modul>\Models\<Model>
     // ⚠️ Guna `file_exists`, BUKAN `class_exists` — model boleh gagal dimuat
@@ -264,6 +527,7 @@ foreach ($definisi as $d) {
     // Sahkan model wujud — jangan jana resource yang rosak.
     if ($model === null) {
         $dilangkau[] = "{$kelas} → model {$modelPendek} TIADA";
+
         continue;
     }
 
@@ -447,7 +711,7 @@ PHP;
 
     // ===== Halaman Senarai =====
     $aksiCipta = $bolehCipta
-        ? "        return [\\Filament\\Actions\\CreateAction::make()];"
+        ? '        return [\\Filament\\Actions\\CreateAction::make()];'
         : "        // Tiada \"Cipta\" — rekod ini dikawal oleh servis domain.\n        return [];";
 
     file_put_contents($dir."/Pages/List{$folder}.php", <<<PHP
