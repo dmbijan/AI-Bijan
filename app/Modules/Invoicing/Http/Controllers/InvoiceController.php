@@ -5,11 +5,14 @@ namespace App\Modules\Invoicing\Http\Controllers;
 use App\Support\Tenancy\TenantContext;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Modules\Invoicing\Models\Invoice;
 use App\Modules\Invoicing\Services\InvoiceService;
 use App\Modules\Invoicing\Services\EInvoisService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Symfony\Component\HttpFoundation\Response;
 
 class InvoiceController extends Controller
 {
@@ -262,9 +265,9 @@ class InvoiceController extends Controller
     }
 
     /**
-     * Download invoice PDF (placeholder for future implementation)
+     * Move a draft invoice to issued, or record that it was sent.
      */
-    public function downloadPdf(Request $request, Invoice $invoice): JsonResponse
+    public function issue(Request $request, Invoice $invoice): JsonResponse
     {
         if ($invoice->tenant_id !== app(TenantContext::class)->id()) {
             return response()->json([
@@ -273,10 +276,93 @@ class InvoiceController extends Controller
             ], 403);
         }
 
-        // TODO: Implement PDF generation using DomPDF or similar
+        if (! in_array($invoice->status, ['draft', 'issued'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only draft invoices can be issued.',
+            ], 422);
+        }
+
+        if ($invoice->status === 'draft') {
+            $invoice->status = 'issued';
+            if (empty($invoice->issue_date)) {
+                $invoice->issue_date = now()->toDateString();
+            }
+            $invoice->save();
+        }
+
         return response()->json([
             'success' => true,
-            'message' => 'PDF generation coming soon',
+            'message' => 'Invoice issued successfully',
+            'data' => $invoice->fresh()->load(['customer', 'items']),
         ]);
+    }
+
+    /**
+     * Settle the invoice in full through a receipt (goes through InvoiceService).
+     */
+    public function markPaid(Request $request, Invoice $invoice): JsonResponse
+    {
+        if ($invoice->tenant_id !== app(TenantContext::class)->id()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 403);
+        }
+
+        if ((float) $invoice->amount_outstanding <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invoice is already fully paid.',
+            ], 422);
+        }
+
+        if (in_array($invoice->status, ['draft', 'cancelled'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only issued invoices can be marked paid.',
+            ], 422);
+        }
+
+        $receipt = $this->invoiceService->recordPayment($invoice, (float) $invoice->amount_outstanding, [
+            'payment_method' => 'bank_transfer',
+            'notes' => 'Settled via mark-paid',
+            'created_by' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Invoice marked as paid',
+            'data' => [
+                'receipt' => $receipt,
+                'invoice' => $invoice->fresh(),
+            ],
+        ]);
+    }
+
+    /**
+     * Download invoice PDF (DomPDF, A4).
+     */
+    public function downloadPdf(Request $request, Invoice $invoice): Response
+    {
+        if ($invoice->tenant_id !== app(TenantContext::class)->id()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized',
+            ], 403);
+        }
+
+        $invoice->load('items');
+
+        $company = Setting::whereIn('key', [
+            'company.legal_name', 'company.reg_no', 'company.sst_no', 'company.tin',
+            'company.address', 'company.phone', 'company.email',
+        ])->pluck('value', 'key');
+
+        return Pdf::loadView('pdf.invoice', [
+            'invoice' => $invoice,
+            'company' => $company,
+            'tenant' => app(TenantContext::class)->tenant(),
+        ])->setPaper('a4')->download("Invois-{$invoice->invoice_number}.pdf");
     }
 }

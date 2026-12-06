@@ -161,18 +161,26 @@ class EInvoisService
     protected function buildLineItems(Invoice $invoice): array
     {
         $items = [];
-        
+
+        $invoice->loadMissing('items.product');
+
         foreach ($invoice->items as $item) {
             $items[] = [
                 'orderQty' => (float) $item->quantity,
                 'orderUnitPrice' => number_format($item->unit_price, 2, '.', ''),
-                'commodityCd' => null, // TODO: Map product to Malaysian Commodity Code
+                'commodityCd' => $this->resolveCommodityCode($item),
+                'unitCode' => $this->resolveUnitCode($item),
                 'brokerTransactionInd' => false,
                 'discountDetails' => $item->discount_amount > 0 ? [
                     ['discountAmt' => number_format($item->discount_amount, 2, '.', '')],
                 ] : null,
                 'taxDetails' => $item->tax_amount > 0 ? [
-                    ['taxAmt' => number_format($item->tax_amount, 2, '.'), 'taxRate' => (float) $item->tax_percentage, 'taxExemptAmt' => 0],
+                    [
+                        'taxType' => (string) config('invoicing.einvois.default_tax_type', '01'),
+                        'taxAmt' => number_format($item->tax_amount, 2, '.'),
+                        'taxRate' => (float) $item->tax_percentage,
+                        'taxExemptAmt' => 0,
+                    ],
                 ] : null,
                 'totalDiscountAmt' => number_format($item->discount_amount, 2, '.', ''),
                 'totalTaxAmt' => number_format($item->tax_amount, 2, '.', ''),
@@ -182,6 +190,47 @@ class EInvoisService
         }
 
         return $items;
+    }
+
+    /**
+     * Resolve the commodity/classification code for a line.
+     *
+     * There is no dedicated column on `items`, so an item may carry an
+     * override in the free-form `attributes` JSON (key: commodity_code).
+     * Otherwise fall back to the tenant default. LHDN rejects a null value,
+     * so this method never returns null or an empty string.
+     */
+    protected function resolveCommodityCode($item): string
+    {
+        $product = $item->product;
+        $override = is_array($product?->attributes) ? ($product->attributes['commodity_code'] ?? null) : null;
+
+        if (is_string($override) && trim($override) !== '') {
+            return trim($override);
+        }
+
+        $default = (string) config('invoicing.einvois.default_commodity_code', '022');
+
+        return trim($default) !== '' ? trim($default) : '022';
+    }
+
+    /**
+     * Map the item's free-text UOM to a UN/ECE unit code LHDN accepts.
+     */
+    protected function resolveUnitCode($item): string
+    {
+        $uom = strtolower(trim((string) ($item->product?->uom ?? '')));
+
+        $peta = [
+            'unit' => 'C62', 'pcs' => 'C62', 'piece' => 'C62', 'each' => 'C62', 'nos' => 'C62',
+            'kg' => 'KGM', 'kgm' => 'KGM', 'g' => 'GRM', 'gram' => 'GRM',
+            'l' => 'LTR', 'liter' => 'LTR', 'litre' => 'LTR', 'ml' => 'MLT',
+            'm' => 'MTR', 'meter' => 'MTR', 'metre' => 'MTR',
+            'box' => 'BX', 'carton' => 'CT', 'pack' => 'PA', 'set' => 'SET', 'dozen' => 'DZN',
+            'hour' => 'HUR', 'day' => 'DAY', 'month' => 'MON',
+        ];
+
+        return $peta[$uom] ?? (string) config('invoicing.einvois.default_unit_code', 'C62');
     }
 
     /**

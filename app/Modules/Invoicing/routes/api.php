@@ -58,11 +58,14 @@ Route::prefix('invoices')->name('invoices.')->middleware(['auth:sanctum'])->grou
         Route::get('/{invoice}/download-pdf', [InvoiceController::class, 'downloadPdf'])->name('download-pdf');
     });
 
-    Route::post('/from-order/{orderId}', [InvoiceController::class, 'createFromOrder'])
-        ->middleware('perm:invoicing.manage')->name('create-from-order');
+    Route::middleware('perm:invoicing.manage')->group(function () {
+        Route::post('/from-order/{orderId}', [InvoiceController::class, 'createFromOrder'])->name('create-from-order');
+        Route::post('/{invoice}/issue', [InvoiceController::class, 'issue'])->name('issue');
+    });
 
     // Tindakan kewangan + pematuhan LHDN
     Route::middleware('perm:invoicing.approve')->group(function () {
+        Route::post('/{invoice}/mark-paid', [InvoiceController::class, 'markPaid'])->name('mark-paid');
         Route::post('/{invoice}/payment', [InvoiceController::class, 'recordPayment'])->name('record-payment');
         Route::post('/{invoice}/submit-einvois', [InvoiceController::class, 'submitEInvois'])->name('submit-einvois');
         Route::post('/{invoice}/cancel', [InvoiceController::class, 'cancel'])->name('cancel');

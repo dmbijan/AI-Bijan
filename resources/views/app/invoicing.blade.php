@@ -87,6 +87,7 @@ async function loadInvoices() {
                 <td>
                     ${i.status === 'draft' ? `<button class="btn btn-sm" onclick="issueInvoice(${i.id})">Hantar</button>` : ''}
                     ${i.status === 'issued' || i.status === 'sent' ? `<button class="btn btn-sm" onclick="markPaid(${i.id})">Tanda Dibayar</button>` : ''}
+                    ${i.status !== 'draft' ? `<a class="btn btn-sm" href="/api/v1/invoicing/invoices/${i.id}/download-pdf" target="_blank" rel="noopener">PDF</a>` : ''}
                 </td>
             </tr>
         `).join('') : '<tr><td colspan="7"><div class="empty"><div class="empty-title">Tiada invois</div><div class="empty-text">Invois akan muncul di sini.</div></div></td></tr>';
