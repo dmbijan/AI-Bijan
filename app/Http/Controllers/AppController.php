@@ -34,6 +34,7 @@ class AppController extends Controller
             'pos'             => 'pos',
             'pos-meja'        => 'pos-meja',
             'admin-pakej'     => 'admin-pakej',
+            'admin'           => 'admin-pakej',
             'kelulusan'       => 'kelulusan',
             'mula'            => 'mula',
             'organisasi'      => 'organisasi',
