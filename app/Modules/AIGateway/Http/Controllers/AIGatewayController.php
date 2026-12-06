@@ -123,6 +123,90 @@ class AIGatewayController extends Controller
         ], 403);
     }
 
+    /**
+     * T-248: harga & kos pembekal hanya untuk Super Admin platform —
+     * pemilik tenant tidak boleh menetapkan pengganda sendiri.
+     */
+    private function pastikanSuperAdmin(Request $request): void
+    {
+        $u = $request->user();
+        abort_unless($u && $u->is_platform_admin && $u->is_active, 403);
+    }
+
+    // ===== Admin — Harga AI (T-248) =====
+
+    public function adminPricing(Request $request): JsonResponse
+    {
+        $this->pastikanSuperAdmin($request);
+
+        return response()->json([
+            'success' => true,
+            'data' => \App\Modules\AIGateway\Models\AiPricingSetting::semasa(),
+        ]);
+    }
+
+    public function adminUpdatePricing(Request $request): JsonResponse
+    {
+        $this->pastikanSuperAdmin($request);
+        $d = $request->validate([
+            'default_multiplier' => 'required|numeric|min:1|max:100',
+            'minimum_charge' => 'nullable|numeric|min:0|max:1000',
+            'round_up_to_sen' => 'nullable|boolean',
+        ]);
+
+        $setting = \App\Modules\AIGateway\Models\AiPricingSetting::semasa();
+        $setting->fill($d + ['updated_by' => $request->user()?->id])->save();
+        app(\App\Services\AuditLogger::class)->log('ai_gateway.pricing_updated', $setting, null, [
+            'default_multiplier' => $setting->default_multiplier,
+            'minimum_charge' => $setting->minimum_charge,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengganda harga AI dikemas kini.',
+            'data' => $setting->fresh(),
+        ]);
+    }
+
+    /** Kos pembekal & kadar runcit per model — untuk super admin sahaja. */
+    public function adminModelRates(Request $request): JsonResponse
+    {
+        $this->pastikanSuperAdmin($request);
+        $rows = \App\Modules\AIGateway\Models\AiModel::query()->orderBy('provider_slug')->orderBy('display_name')->get()
+            ->map(fn ($m) => [
+                'id' => $m->id,
+                'provider_slug' => $m->provider_slug,
+                'display_name' => $m->display_name,
+                'tier' => $m->tier,
+                'is_active' => $m->is_active,
+                'provider_costs' => $m->providerCosts(),
+                'retail_multiplier' => $m->retail_multiplier !== null ? (float) $m->retail_multiplier : null,
+                'retail' => $m->retailRates(),
+            ]);
+
+        return response()->json(['success' => true, 'data' => $rows]);
+    }
+
+    public function adminUpdateModelCost(Request $request, int $id): JsonResponse
+    {
+        $this->pastikanSuperAdmin($request);
+        $d = $request->validate([
+            'provider_cost_input' => 'nullable|numeric|min:0|max:1000',
+            'provider_cost_output' => 'nullable|numeric|min:0|max:1000',
+            'provider_cost_cached' => 'nullable|numeric|min:0|max:1000',
+            'retail_multiplier' => 'nullable|numeric|min:1|max:100',
+        ]);
+
+        $model = \App\Modules\AIGateway\Models\AiModel::findOrFail($id);
+        $model->fill($d)->save();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kos pembekal & pengganda model dikemas kini.',
+            'data' => ['id' => $model->id, 'provider_costs' => $model->providerCosts(), 'retail' => $model->retailRates()],
+        ]);
+    }
+
     // ===== Admin — Model Catalog =====
 
     public function adminListModels(Request $request): JsonResponse

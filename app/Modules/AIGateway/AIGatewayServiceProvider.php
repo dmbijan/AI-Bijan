@@ -26,7 +26,8 @@ class AIGatewayServiceProvider extends ServiceProvider
         $this->app->singleton(GatewayService::class, function ($app) {
             return new GatewayService(
                 $app->make(PiiRedactor::class),
-                $app->make(PromptGuard::class)
+                $app->make(PromptGuard::class),
+                $app->make(WalletService::class)
             );
         });
     }

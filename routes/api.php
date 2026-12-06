@@ -1203,6 +1203,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/models/{id}/toggle', [AGCtrl::class, 'adminToggleModel'])->whereNumber('id');
             Route::get('/usage/by-model', [AGCtrl::class, 'adminUsageByModel']);
             Route::get('/usage/events', [AGCtrl::class, 'adminUsageEvents']);
+            // T-248: kos pembekal × pengganda 12 (Super Admin sahaja)
+            Route::get('/pricing', [AGCtrl::class, 'adminPricing']);
+            Route::put('/pricing', [AGCtrl::class, 'adminUpdatePricing']);
+            Route::get('/model-rates', [AGCtrl::class, 'adminModelRates']);
+            Route::put('/models/{id}/cost', [AGCtrl::class, 'adminUpdateModelCost'])->whereNumber('id');
         });
         // B-Helpdesk
         Route::middleware('perm:helpdesk.view')->group(function () {

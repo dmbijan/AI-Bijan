@@ -19,7 +19,8 @@ class GatewayService
 {
     public function __construct(
         protected PiiRedactor $redactor,
-        protected PromptGuard $guard
+        protected PromptGuard $guard,
+        protected WalletService $wallet
     ) {
     }
 
@@ -97,7 +98,7 @@ class GatewayService
 
         // 6. Semak baki wallet
         $wallet = AiCreditWallet::forTenant($tenantId);
-        $estimatedCredits = $model->calculateCredits($estimatedTokens, (int) ($options['max_output_tokens'] ?? 1000));
+        $estimatedCredits = $this->kiraKredit($model, $estimatedTokens, (int) ($options['max_output_tokens'] ?? 1000));
 
         if (!$wallet->canAfford($estimatedCredits)) {
             $this->logUsage($tenantId, $userId, $agentKey, $sourceModule, $model, $taskType, 0, 0, 0, 0, 0, AiUsageEvent::STATUS_BLOCKED, 'Baki kredit tidak mencukupi.', $correlationId);
@@ -127,10 +128,12 @@ class GatewayService
             // 8. Kira kredit sebenar
             $inputTokens = (int) ($response['input_tokens'] ?? $estimatedTokens);
             $outputTokens = (int) ($response['output_tokens'] ?? 0);
-            $credits = $model->calculateCredits($inputTokens, $outputTokens);
+            $credits = $this->kiraKredit($model, $inputTokens, $outputTokens);
 
-            // 9. Tolak kredit
-            $wallet->deduct($credits);
+            // 9. Tolak kredit — melalui WalletService supaya ledger ditulis (T-248)
+            if ($credits > 0) {
+                $this->wallet->deduct($tenantId, (float) $credits, "Penggunaan AI: {$model->display_name} ({$inputTokens} in / {$outputTokens} out)");
+            }
 
             // 10. Log penggunaan
             $usage = $this->logUsage(
@@ -236,6 +239,25 @@ class GatewayService
     /**
      * Log penggunaan
      */
+    /**
+     * T-248: kredit = jumlah RM (kos pembekal × pengganda, lalai 12) dibundar ke sen.
+     * Pasang semula pembundaran lama (100) jika model tiada kos pembekal.
+     */
+    private function kiraKredit(AiModel $model, int $inputTokens, int $outputTokens): int
+    {
+        $kadar = $model->retailRates();
+        if ($kadar['source'] !== 'cost_x_multiplier') {
+            return $model->calculateCredits($inputTokens, $outputTokens);
+        }
+
+        $rm = ($inputTokens * $kadar['input']) + ($outputTokens * $kadar['output']);
+        $setting = \App\Modules\AIGateway\Models\AiPricingSetting::semasa();
+        $min = (float) $setting->minimum_charge;
+        $sen = $setting->round_up_to_sen ? ceil(round($rm * 100, 6)) / 100 : round($rm, 2);
+
+        return (int) round(max($sen, $min) * 100);
+    }
+
     protected function logUsage(
         int $tenantId,
         ?int $userId,

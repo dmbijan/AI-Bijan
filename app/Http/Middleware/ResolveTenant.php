@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 class ResolveTenant
 {
     /** Kebenaran baca sahaja semasa akses sokongan. */
-    public const KEBENARAN_SOKONGAN = ['tenant.settings.view', 'members.view', 'audit.view'];
+    public const KEBENARAN_SOKONGAN = ['tenant.settings.view', 'members.view', 'audit.view', 'ai_gateway.admin', 'ai_gateway.models', 'ai_gateway.wallet', 'entitlement.manage'];
 
     private function ctx(): TenantContext
     {

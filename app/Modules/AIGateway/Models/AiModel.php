@@ -17,6 +17,10 @@ class AiModel extends Model
         'max_context',
         'input_rate',
         'output_rate',
+        'provider_cost_input',
+        'provider_cost_output',
+        'provider_cost_cached',
+        'retail_multiplier',
         'is_active',
         'version_snapshot',
         'availability_status',
@@ -31,6 +35,10 @@ class AiModel extends Model
         'max_context' => 'integer',
         'input_rate' => 'decimal:6',
         'output_rate' => 'decimal:6',
+        'provider_cost_input' => 'decimal:8',
+        'provider_cost_output' => 'decimal:8',
+        'provider_cost_cached' => 'decimal:8',
+        'retail_multiplier' => 'decimal:2',
         'last_verified' => 'date',
     ];
 
@@ -103,6 +111,54 @@ class AiModel extends Model
         $credits = (int) (ceil($raw / $roundTo) * $roundTo);
 
         return max($credits, (int) round($minimum * $multiplier));
+    }
+
+    /**
+     * T-248: kos pembekal (RM/token) jika ada — input/output/cached.
+     *
+     * @return array{input: ?float, output: ?float, cached: ?float}
+     */
+    public function providerCosts(): array
+    {
+        $ada = $this->provider_cost_input !== null || $this->provider_cost_output !== null;
+
+        return [
+            'input' => $ada ? (float) $this->provider_cost_input : null,
+            'output' => $ada ? (float) $this->provider_cost_output : null,
+            'cached' => $this->provider_cost_cached !== null ? (float) $this->provider_cost_cached : null,
+        ];
+    }
+
+    /**
+     * T-248: kadar runcit per token = kos pembekal × pengganda (lalai 12).
+     * Override per model menang; jika tiada kos pembekal, fallback ke kadar lama.
+     *
+     * @return array{input: float, output: float, multiplier: float, source: string}
+     */
+    public function retailRates(?float $multiplier = null): array
+    {
+        $setting = AiPricingSetting::semasa();
+        $m = $multiplier ?? (float) ($this->retail_multiplier ?: $setting->pengganda());
+        if ($m <= 0) {
+            $m = $setting->pengganda();
+        }
+
+        $kos = $this->providerCosts();
+        if ($kos['input'] !== null || $kos['output'] !== null) {
+            return [
+                'input' => round(($kos['input'] ?? 0.0) * $m, 8),
+                'output' => round(($kos['output'] ?? 0.0) * $m, 8),
+                'multiplier' => $m,
+                'source' => 'cost_x_multiplier',
+            ];
+        }
+
+        return [
+            'input' => $this->input_rate !== null ? (float) $this->input_rate : (float) config('ai_gateway.base_credit_rate', 0.0001) * $this->tierMultiplier(),
+            'output' => $this->output_rate !== null ? (float) $this->output_rate : (float) config('ai_gateway.base_credit_rate', 0.0001) * $this->tierMultiplier(),
+            'multiplier' => $m,
+            'source' => 'legacy_rate',
+        ];
     }
 
     /**
