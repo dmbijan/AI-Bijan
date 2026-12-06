@@ -13,6 +13,11 @@ Route::get('/metrics', [HealthController::class, 'metrics'])->middleware('thrott
 
 Route::view('/login', 'auth.login')->name('login');
 Route::view('/register', 'auth.register');
+Route::view('/forgot-password', 'auth.forgot-password')->name('password.request');
+Route::get('/reset-password/{token}', fn (string $token) => view('auth.reset-password', [
+    'token' => $token,
+    'email' => (string) request('email', ''),
+]))->name('password.reset');
 
 // Menu meja QR untuk pelanggan (awam)
 Route::view('/meja/{token}', 'pos.menu-meja')->where('token', '[a-z0-9]{24}');

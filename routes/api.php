@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AssetController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DocumentController;
 use App\Http\Controllers\Api\V1\HelpdeskController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\InventoryController as Inv;
 use App\Http\Controllers\Api\V1\ManufacturingController as Mfg;
 use App\Http\Controllers\Api\V1\ProjectController as Prj;
@@ -78,6 +79,11 @@ Route::middleware('throttle:auth')->group(function () {
     Route::post('auth/register', [AuthController::class, 'register']);
     Route::post('auth/login', [AuthController::class, 'login']);
     Route::post('invitations/accept', [AuthController::class, 'terimaJemputan']);
+});
+// Tetapan semula kata laluan (awam). Had ketat berasingan — elak spam e-mel & teka token.
+Route::middleware('throttle:6,1')->group(function () {
+    Route::post('auth/forgot-password', [PasswordResetController::class, 'forgot']);
+    Route::post('auth/reset-password', [PasswordResetController::class, 'reset']);
 });
 // Portal pelanggan helpdesk (awam, token peribadi, had kadar)
 Route::prefix('public/{slug}/helpdesk')->middleware('throttle:30,1')->where(['slug' => '[a-z0-9-]+'])->group(function () {
