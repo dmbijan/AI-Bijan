@@ -53,6 +53,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'throttle.api' => \App\Http\Middleware\ThrottleRequests::class,
             'idempotent' => \App\Http\Middleware\IdempotencyMiddleware::class,
             'module' => \App\Http\Middleware\RequireModule::class,
+            'apikey' => \App\Http\Middleware\AuthenticateApiKey::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -103,6 +103,16 @@ Route::prefix('webhooks')->middleware('throttle:120,1')->group(function () {
 // Webhook Vision Service (BAB 56C) — HMAC sahkan dalam controller, tiada sesi pengguna
 Route::post('vision/ingest/{cameraId}', [\App\Modules\Vision\Http\Controllers\VisionController::class, 'ingest'])
     ->middleware('throttle:120,1')->whereNumber('cameraId');
+// ============================================
+// T-248: API AI serasi OpenAI — kunci API pelanggan (aib_...)
+// ============================================
+Route::prefix('ai/v1')->middleware(['throttle:120,1', 'apikey:ai.read'])->group(function () {
+    Route::get('/models', [\App\Modules\AIGateway\Http\Controllers\OpenAiCompatController::class, 'models']);
+    Route::get('/balance', [\App\Modules\AIGateway\Http\Controllers\OpenAiCompatController::class, 'balance']);
+    Route::post('/chat/completions', [\App\Modules\AIGateway\Http\Controllers\OpenAiCompatController::class, 'chatCompletions'])
+        ->middleware('apikey:ai.write');
+});
+
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);

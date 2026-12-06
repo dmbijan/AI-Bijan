@@ -238,7 +238,8 @@ class TenantController extends Controller
 
     public function createApiKey(Request $r)
     {
-        $d = $r->validate(['name' => 'required|string|max:80', 'scopes' => 'required|array|min:1', 'scopes.*' => 'in:products.read,stock.read,orders.write']);
+        // T-248: skop AI ditambah untuk API serasi OpenAI.
+        $d = $r->validate(['name' => 'required|string|max:80', 'scopes' => 'required|array|min:1', 'scopes.*' => 'in:products.read,stock.read,orders.write,ai.read,ai.write,ai.admin']);
         $kunci = 'aib_'.Str::random(40);
         $k = ApiKey::create(['name' => $d['name'], 'prefix' => substr($kunci, 0, 10), 'hash' => hash('sha256', $kunci), 'scopes' => $d['scopes'], 'created_by' => $r->user()->id]);
         $this->pengaudit()->log('api_keys.created', $k, null, ['name' => $k->name, 'scopes' => $k->scopes]);
