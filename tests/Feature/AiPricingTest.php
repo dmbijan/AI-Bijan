@@ -2,12 +2,13 @@
 
 namespace Tests\Feature;
 
-use App\Modules\AIGateway\Models\AiCreditWallet;
 use App\Modules\AIGateway\Models\AiModel;
 use App\Modules\AIGateway\Models\AiPricingSetting;
 use App\Modules\AIGateway\Services\GatewayService;
 use App\Modules\AIGateway\Services\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\AksesTenant;
 use Tests\TestCase;
@@ -17,7 +18,7 @@ use Tests\TestCase;
  */
 class AiPricingTest extends TestCase
 {
-    use RefreshDatabase, AksesTenant;
+    use AksesTenant, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -25,6 +26,13 @@ class AiPricingTest extends TestCase
         // Mekanisme: setiap ujian refresh DB tetapi cache had kadar kekal.
         RateLimiter::clear('auth');
         $this->setUpAkses();
+    }
+
+    protected function tearDown(): void
+    {
+        // Jangan tinggalkan had kadar 'auth' untuk kelas ujian seterusnya.
+        RateLimiter::clear('auth');
+        parent::tearDown();
     }
 
     private function model(array $kos = ['input' => 0.000001, 'output' => 0.000002]): AiModel
@@ -103,7 +111,7 @@ class AiPricingTest extends TestCase
     {
         $this->model(['input' => 0.000001, 'output' => 0.000002]);
         config(['ai_gateway.features.live_calls_enabled' => true, 'ai_gateway.model_routing.reasoning' => 'asai/harga-ujian']);
-        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response([
+        Http::fake(['*' => Http::response([
             'choices' => [['message' => ['content' => 'Jawapan ujian']]],
             'usage' => ['prompt_tokens' => 1000, 'completion_tokens' => 500],
         ], 200)]);
@@ -122,7 +130,7 @@ class AiPricingTest extends TestCase
         // RM = (1000×0.000001 + 500×0.000002) × 12 = RM0.024 → 2.4 sen, dibundarkan naik = 3 kredit.
         $this->assertSame(3, $res['usage']['credits_charged']);
 
-        $ledger = \Illuminate\Support\Facades\DB::table('ai_wallet_ledger')
+        $ledger = DB::table('ai_wallet_ledger')
             ->where('tenant_id', $tenant->id)->where('type', 'deduction')->first();
         $this->assertNotNull($ledger, 'Caj penggunaan mesti ditulis ke ledger.');
         $this->assertLessThan(0, (float) $ledger->amount);

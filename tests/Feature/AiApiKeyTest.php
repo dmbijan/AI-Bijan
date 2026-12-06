@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\ApiKey;
+use App\Models\Tenant;
 use App\Modules\AIGateway\Models\AiModel;
 use App\Modules\AIGateway\Services\WalletService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\AksesTenant;
@@ -16,7 +18,7 @@ use Tests\TestCase;
  */
 class AiApiKeyTest extends TestCase
 {
-    use RefreshDatabase, AksesTenant;
+    use AksesTenant, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -25,7 +27,14 @@ class AiApiKeyTest extends TestCase
         $this->setUpAkses();
     }
 
-    private function kunci(\App\Models\Tenant $tenant, array $scopes = ['ai.read', 'ai.write']): string
+    protected function tearDown(): void
+    {
+        // Jangan tinggalkan had kadar 'auth' untuk kelas ujian seterusnya.
+        RateLimiter::clear('auth');
+        parent::tearDown();
+    }
+
+    private function kunci(Tenant $tenant, array $scopes = ['ai.read', 'ai.write']): string
     {
         $jelas = 'aib_'.bin2hex(random_bytes(12));
         $this->dalamTenant($tenant);
@@ -114,6 +123,6 @@ class AiApiKeyTest extends TestCase
             ->assertJsonPath('usage.prompt_tokens', 1000)
             ->assertJsonPath('billing.credits_charged', 3);
 
-        $this->assertSame(1, \Illuminate\Support\Facades\DB::table('ai_usage_events')->where('tenant_id', $tenant->id)->where('status', 'success')->count());
+        $this->assertSame(1, DB::table('ai_usage_events')->where('tenant_id', $tenant->id)->where('status', 'success')->count());
     }
 }

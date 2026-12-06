@@ -1,9 +1,26 @@
 <?php
 
+use App\Jobs\Blast\DispatchBlastJob;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\AIGateway\Models\AiCreditWallet;
+use App\Modules\Billing\Services\ResellerCommissionService;
+use App\Modules\Blast\Models\BlastCampaign;
+use App\Modules\Blast\Services\OptOutService;
+use App\Modules\BusinessIntel\Services\BusinessIntelService;
+use App\Modules\ContentStudio\Services\ContentStudioService;
+use App\Modules\ExecutiveAI\Services\BriefingService;
+use App\Modules\FlowAutomation\Services\FlowEngine;
 use App\Modules\Helpdesk\HelpdeskService;
+use App\Modules\MediaStudio\Services\MediaRetentionService;
+use App\Modules\Orders\Services\UnifiedOrderService;
+use App\Modules\Prospecting\Services\ProspectScoringService;
+use App\Modules\Reminder\Services\ReminderService;
+use App\Modules\Seo\Services\SeoService;
+use App\Modules\SocialBridge\Services\SocialBridgeService;
+use App\Modules\SocialBridge\Services\SocialPolicyService;
 use App\Services\TenantProvisioner;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
@@ -52,9 +69,9 @@ Schedule::call(function () {
         try {
             $results = array_merge(
                 $results,
-                app(\App\Modules\FlowAutomation\Services\FlowEngine::class)->processRetries()
+                app(FlowEngine::class)->processRetries()
             );
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Flow retry gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -70,7 +87,7 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
 
-        $wallet = \App\Modules\AIGateway\Models\AiCreditWallet::forTenant($t->id);
+        $wallet = AiCreditWallet::forTenant($t->id);
 
         // Kekalkan kuota sama, reset penggunaan
         if ((float) $wallet->period_quota > 0) {
@@ -84,6 +101,40 @@ Schedule::call(function () {
     Log::info('Kuota wallet AI di-reset', ['count' => $count]);
 })->monthlyOn(1, '00:05')->name('ai-wallet-reset')->withoutOverlapping();
 
+// T-248 Fasa 5 — SocialBridge: siar catatan berjadual yang sudah tiba masa.
+// Polisi pelanggan dihormati: henti kecemasan, waktu siaran, had harian.
+Schedule::call(function () {
+    $ctx = app(TenantContext::class);
+    $jumlah = 0;
+
+    foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
+        $ctx->set($t);
+
+        try {
+            if (! app(SocialPolicyService::class)->bolehSiarSekarang()['ok']) {
+                $ctx->clear();
+
+                continue;
+            }
+
+            $bridge = app(SocialBridgeService::class);
+
+            foreach ($bridge->catatanTertunggak() as $catatan) {
+                $bridge->siarkan($catatan, dariPenjadual: true);
+                $jumlah++;
+            }
+        } catch (Throwable $e) {
+            Log::error('SocialBridge siaran berjadual gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
+        }
+
+        $ctx->clear();
+    }
+
+    if ($jumlah > 0) {
+        Log::info('SocialBridge: catatan berjadual diproses', ['count' => $jumlah]);
+    }
+})->everyMinute()->name('social-bridge-publish')->withoutOverlapping();
+
 // B-AI Gateway — alert baki rendah (BAB 22.3)
 Schedule::call(function () {
     $ctx = app(TenantContext::class);
@@ -91,10 +142,10 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
 
-        $wallet = \App\Modules\AIGateway\Models\AiCreditWallet::forTenant($t->id);
+        $wallet = AiCreditWallet::forTenant($t->id);
         $alerts = $wallet->applicableAlerts();
 
-        if (!empty($alerts)) {
+        if (! empty($alerts)) {
             Log::warning('Baki kredit AI rendah', [
                 'tenant' => $t->id,
                 'percent' => $wallet->usagePercent(),
@@ -119,7 +170,7 @@ Schedule::call(function () {
 
         try {
             // Kempen yang dijadualkan dan sudahDue
-            $campaigns = \App\Modules\Blast\Models\BlastCampaign::query()
+            $campaigns = BlastCampaign::query()
                 ->where('status', 'running')
                 ->orWhere(function ($q) {
                     $q->where('status', 'scheduled')
@@ -128,12 +179,12 @@ Schedule::call(function () {
                 ->get();
 
             foreach ($campaigns as $campaign) {
-                \App\Jobs\Blast\DispatchBlastJob::dispatch($campaign->id);
+                DispatchBlastJob::dispatch($campaign->id);
             }
 
             // Bersihkan suppression yang luput
-            app(\App\Modules\Blast\Services\OptOutService::class)->bersihkanLuput($t->id);
-        } catch (\Throwable $e) {
+            app(OptOutService::class)->bersihkanLuput($t->id);
+        } catch (Throwable $e) {
             Log::error('Blast dispatch gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
 
@@ -149,8 +200,8 @@ Schedule::call(function () {
         $ctx->set($t);
 
         try {
-            app(\App\Modules\Prospecting\Services\ProspectScoringService::class)->skorSemula($t->id);
-        } catch (\Throwable $e) {
+            app(ProspectScoringService::class)->skorSemula($t->id);
+        } catch (Throwable $e) {
             Log::error('Prospect rescore gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
 
@@ -161,12 +212,12 @@ Schedule::call(function () {
 // Media Studio — purge aset yang tamat tempoh retensi (Fasa 4)
 Schedule::call(function () {
     try {
-        $hasil = app(\App\Modules\MediaStudio\Services\MediaRetentionService::class)->purgeExpired();
+        $hasil = app(MediaRetentionService::class)->purgeExpired();
 
         if ($hasil['purged'] > 0) {
             Log::info('Media purge selesai', $hasil);
         }
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         Log::error('Media purge gagal', ['error' => $e->getMessage()]);
     }
 })->dailyAt('03:30')->name('media-retention-purge')->withoutOverlapping();
@@ -179,7 +230,7 @@ Schedule::call(function () {
         $ctx->set($t);
 
         try {
-            $pengguna = \App\Models\User::query()
+            $pengguna = User::query()
                 ->whereHas('memberships', function ($q) use ($t) {
                     $q->where('tenant_id', $t->id);
                 })
@@ -187,9 +238,9 @@ Schedule::call(function () {
                 ->get();
 
             foreach ($pengguna as $u) {
-                app(\App\Modules\ExecutiveAI\Services\BriefingService::class)->jana('daily', $u->id);
+                app(BriefingService::class)->jana('daily', $u->id);
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Briefing eksekutif gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
 
@@ -205,14 +256,14 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
         try {
-            $service = app(\App\Modules\Reminder\Services\ReminderService::class);
+            $service = app(ReminderService::class);
 
             // 1. Eskalasi yang lewat
             $count += $service->eskalasiLewat($t->id)['dileskalakan'];
 
             // 2. Jalankan jadual berulang yang due
             $count += $service->jalankanJadual($t->id)['dijana'];
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Reminder dispatch gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -229,10 +280,10 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
         try {
-            $hasil = app(\App\Modules\ContentStudio\Services\ContentStudioService::class)
+            $hasil = app(ContentStudioService::class)
                 ->terbitQueued($t->id, 20);
             $total += $hasil['berjaya'];
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Content publish gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -249,9 +300,9 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
         try {
-            $count += app(\App\Modules\Orders\Services\UnifiedOrderService::class)
+            $count += app(UnifiedOrderService::class)
                 ->bersihkanRizabLuput($t->id);
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('Orders cleanup gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -268,9 +319,9 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
         try {
-            $hasil = app(\App\Modules\Seo\Services\SeoService::class)->auditTenant($t->id);
+            $hasil = app(SeoService::class)->auditTenant($t->id);
             $count += $hasil['jumlah_metadata'];
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('SEO audit gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -287,7 +338,7 @@ Schedule::call(function () {
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
         try {
-            $service = app(\App\Modules\BusinessIntel\Services\BusinessIntelService::class);
+            $service = app(BusinessIntelService::class);
 
             if (config('business_intel.scheduler.daily_health_snapshot', true)) {
                 $service->simpanKesihatan($t->id);
@@ -297,7 +348,7 @@ Schedule::call(function () {
             if (config('business_intel.scheduler.daily_signal', true)) {
                 $service->janaSinyalPasaran($t->id);
             }
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             Log::error('BusinessIntel harian gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
         $ctx->clear();
@@ -315,7 +366,7 @@ Schedule::call(function () {
 
 // 02:00 — sahkan komisen yang sudah matang (earned_at + 30 hari)
 Schedule::call(function () {
-    $n = app(\App\Modules\Billing\Services\ResellerCommissionService::class)
+    $n = app(ResellerCommissionService::class)
         ->maturekanKomisen();
 
     Log::info('Komisen reseller dimatangkan', ['bilangan' => $n]);
@@ -323,7 +374,7 @@ Schedule::call(function () {
 
 // 03:00 — kesan churn (langganan tamat/batal → komisen pending dibalikkan)
 Schedule::call(function () {
-    $n = app(\App\Modules\Billing\Services\ResellerCommissionService::class)
+    $n = app(ResellerCommissionService::class)
         ->kesanChurn();
 
     Log::info('Churn reseller dikesan', ['komisen_dibalikkan' => $n]);
@@ -331,7 +382,7 @@ Schedule::call(function () {
 
 // 1hb 04:00 — bina payout automatik jika baki >= RM100
 Schedule::call(function () {
-    $payout = app(\App\Modules\Billing\Services\ResellerCommissionService::class)
+    $payout = app(ResellerCommissionService::class)
         ->binaPayout();
 
     Log::info('Payout reseller dibina', ['bilangan' => count($payout)]);

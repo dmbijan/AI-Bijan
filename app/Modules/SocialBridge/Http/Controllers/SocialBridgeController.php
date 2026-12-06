@@ -5,7 +5,9 @@ namespace App\Modules\SocialBridge\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\SocialBridge\Models\SocialAccount;
 use App\Modules\SocialBridge\Models\SocialPost;
+use App\Modules\SocialBridge\Services\Connectors\ConnectorRegistry;
 use App\Modules\SocialBridge\Services\SocialBridgeService;
+use App\Modules\SocialBridge\Services\SocialPolicyService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -201,5 +203,91 @@ class SocialBridgeController extends Controller
             'success' => true,
             'data' => $this->bridge->ringkasan(),
         ]);
+    }
+
+    // ===== T-248 Fasa 5: polisi autonomi dikawal pelanggan =====
+
+    /** GET /api/v1/social-bridge/policy */
+    public function policy(): JsonResponse
+    {
+        $svc = app(SocialPolicyService::class);
+
+        return response()->json([
+            'success' => true,
+            'data' => $svc->semasa(),
+            'boleh_siar' => $svc->bolehSiarSekarang(),
+            'platform_disokong' => app(ConnectorRegistry::class)->disokong(),
+        ]);
+    }
+
+    /** PUT /api/v1/social-bridge/policy */
+    public function updatePolicy(Request $request): JsonResponse
+    {
+        $p = app(SocialPolicyService::class)->simpan($request->all());
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Polisi sosial dikemas kini.',
+            'data' => $p,
+        ]);
+    }
+
+    /** POST /api/v1/social-bridge/emergency-stop — hentikan semua siaran AI serta-merta. */
+    public function emergencyStop(Request $request): JsonResponse
+    {
+        $p = app(SocialPolicyService::class)
+            ->simpan(['emergency_stop' => $request->boolean('stop', true)]);
+
+        return response()->json([
+            'success' => true,
+            'message' => $p['emergency_stop'] ? 'Semua siaran AI dihentikan.' : 'Siaran AI dibenarkan semula.',
+            'data' => $p,
+        ]);
+    }
+
+    /** GET /api/v1/social-bridge/approvals — catatan menunggu kelulusan manusia. */
+    public function approvals(): JsonResponse
+    {
+        $senarai = $this->bridge->menungguKelulusan();
+
+        return response()->json([
+            'success' => true,
+            'data' => $senarai->load('sasaran'),
+            'meta' => ['count' => $senarai->count()],
+        ]);
+    }
+
+    /**
+     * POST /api/v1/social-bridge/posts/{id}/approve — kelulusan manusia
+     * sebelum catatan dijadual/siar (bila require_approval = true).
+     */
+    public function approve(int $id): JsonResponse
+    {
+        $catatan = SocialPost::findOrFail($id);
+        $catatan->update([
+            'status' => $catatan->scheduled_at ? SocialPost::STATUS_SCHEDULED : SocialPost::STATUS_DRAFT,
+            'per_platform_overrides' => array_merge((array) $catatan->per_platform_overrides, [
+                'approval' => [
+                    'state' => 'approved',
+                    'approved_by' => auth()->id(),
+                    'approved_at' => now()->toIso8601String(),
+                ],
+            ]),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Catatan diluluskan.',
+            'data' => $catatan->fresh()->load('sasaran'),
+        ]);
+    }
+
+    private function ralatValidasi($v): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => 'Data tidak sah.',
+            'errors' => $v->errors(),
+        ], 422);
     }
 }

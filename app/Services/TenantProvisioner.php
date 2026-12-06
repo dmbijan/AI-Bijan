@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
+use App\Modules\Entitlement\Services\EntitlementService;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -40,9 +41,28 @@ class TenantProvisioner
 
             // AUDIT BAB 90: pastikan plan lalai wujud + tenant dapat langganan
             // (tanpa ini, gate entitlemen menolak semua laluan `perm:`).
-            app(\App\Modules\Entitlement\Services\EntitlementService::class)->janaPlanLalai();
+            app(EntitlementService::class)->janaPlanLalai();
 
-            $plan = Plan::where('code', $planCode ?? 'percubaan')->first()
+            // Plan percubaan mesti wujud di sini, bukan hanya dalam seeder —
+            // seeder tidak semestinya berjalan (cth. `RefreshDatabase` tanpa
+            // `$seed`), dan tanpanya tenant baharu jatuh ke `starter` secara
+            // senyap lalu kehilangan modul percubaan.
+            $plan = Plan::where('code', $planCode ?? 'percubaan')->first();
+
+            if (! $plan && $planCode === null) {
+                $plan = Plan::firstOrCreate(['code' => 'percubaan'], [
+                    'name' => 'Percubaan '.config('aibijan.trial_days', 14).' hari',
+                    'max_users' => 5,
+                    'max_locations' => 1,
+                    'storage_mb' => 1024,
+                    'ai_credits_monthly' => 0,
+                    'price_monthly' => 0,
+                    'is_active' => true,
+                    'modules' => ['*'],
+                ]);
+            }
+
+            $plan = $plan
                 ?? Plan::where('code', 'starter')->first()
                 ?? Plan::where('is_active', true)->orderBy('price_monthly')->first();
 
@@ -72,7 +92,7 @@ class TenantProvisioner
                     ]);
 
                     // Sync entitlemen modul daripada plan
-                    app(\App\Modules\Entitlement\Services\EntitlementService::class)
+                    app(EntitlementService::class)
                         ->syncModul($tenant->id, $plan);
                 }
                 $this->audit->log('tenant.created', $tenant, null, ['name' => $name, 'owner' => $owner->email]);

@@ -6,6 +6,7 @@ use App\Modules\ContentStudio\Services\ContentStudioService;
 use App\Modules\SocialBridge\Models\SocialAccount;
 use App\Modules\SocialBridge\Models\SocialPost;
 use App\Modules\SocialBridge\Models\SocialPostTarget;
+use App\Modules\SocialBridge\Services\Connectors\ConnectorRegistry;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -24,7 +25,7 @@ use Illuminate\Support\Str;
  */
 class SocialBridgeService
 {
-    public function __construct(private TenantContext $ctx) {}
+    public function __construct(private TenantContext $ctx, private ConnectorRegistry $penyambung) {}
 
     public function tenantId(): int
     {
@@ -111,8 +112,36 @@ class SocialBridgeService
      *
      * @return array{berjaya: int, gagal: int, butiran: array<int, array<string, mixed>>}
      */
-    public function siarkan(SocialPost $catatan): array
+    public function siarkan(SocialPost $catatan, bool $dariPenjadual = false): array
     {
+        $polisi = app(SocialPolicyService::class)->semasa();
+
+        // T-248: henti kecemasan mengatasi semua — tiada siaran keluar.
+        if ($polisi['emergency_stop']) {
+            return [
+                'berjaya' => 0,
+                'gagal' => 0,
+                'butiran' => [['status' => 'blocked', 'sebab' => 'Emergency stop aktif — tiada siaran.']],
+            ];
+        }
+
+        // T-248: kelulusan manusia. Siaran automatik (penjadual) hanya keluar
+        // bila catatan sudah diluluskan; siaran manual oleh pengguna = kelulusan.
+        if ($dariPenjadual && $polisi['require_approval'] && ! $this->sudahDiluluskan($catatan)) {
+            $catatan->update([
+                'per_platform_overrides' => array_merge(
+                    (array) $catatan->per_platform_overrides,
+                    ['approval' => ['state' => 'pending']]
+                ),
+            ]);
+
+            return [
+                'berjaya' => 0,
+                'gagal' => 0,
+                'butiran' => [['status' => 'blocked', 'sebab' => 'Menunggu kelulusan manusia.']],
+            ];
+        }
+
         $catatan->update(['status' => SocialPost::STATUS_PUBLISHING]);
 
         $berjaya = 0;
@@ -126,7 +155,23 @@ class SocialBridgeService
             $catatan->update(['body' => $this->janaBadan($catatan)]);
         }
 
+        // T-248: topik terlarang pelanggan — sekat sebelum keluar.
+        $disekat = app(SocialPolicyService::class)->topikDisekat(
+            trim((string) $catatan->body.' '.(string) $catatan->title)
+        );
+
         foreach ($catatan->sasaran()->get() as $sasaran) {
+            if ($disekat !== null) {
+                $sasaran->update([
+                    'status' => SocialPostTarget::STATUS_SKIPPED,
+                    'last_error' => "Topik disekat oleh polisi pelanggan: {$disekat}",
+                ]);
+                $gagal++;
+                $butiran[] = ['platform' => $sasaran->platform, 'status' => 'skipped', 'sebab' => "topik disekat: {$disekat}"];
+
+                continue;
+            }
+
             $akaun = $sasaran->akaun;
 
             if (! $akaun || ! $akaun->aktif()) {
@@ -140,28 +185,41 @@ class SocialBridgeService
                 continue;
             }
 
-            // Tiada token sebenar → tandakan gagal dengan sebab jelas.
-            if (empty($akaun->access_token)) {
+            // T-248 Fasa 5: siar melalui penyambung platform sebenar.
+            // `published` HANYA apabila platform memulangkan id — tidak pernah palsu.
+            $hasil = $this->penyambung->siar($akaun, $sasaran);
+
+            if ($hasil['ok'] ?? false) {
                 $sasaran->update([
-                    'status' => SocialPostTarget::STATUS_FAILED,
+                    'status' => SocialPostTarget::STATUS_PUBLISHED,
+                    'external_post_id' => $hasil['external_id'] ?? null,
+                    'external_url' => $hasil['external_url'] ?? null,
                     'attempts' => $sasaran->attempts + 1,
-                    'last_error' => 'Token akses tiada — sambung akaun melalui OAuth.',
+                    'last_error' => null,
+                    'published_at' => now(),
                 ]);
-                $butiran[] = ['platform' => $sasaran->platform, 'status' => 'failed', 'sebab' => 'tiada token'];
-                $gagal++;
+                $akaun->update(['last_posted_at' => now()]);
+                $berjaya++;
+                $butiran[] = [
+                    'platform' => $sasaran->platform,
+                    'status' => 'published',
+                    'url' => $hasil['external_url'] ?? null,
+                ];
 
                 continue;
             }
 
-            // T-248: tiada penyambung platform lagi — jangan tanda sebagai
-            // disiarkan. Pelanggan mesti nampak ia belum keluar.
             $sasaran->update([
                 'status' => SocialPostTarget::STATUS_FAILED,
                 'attempts' => $sasaran->attempts + 1,
-                'last_error' => 'Penyambung siaran '.$sasaran->platform.' belum tersedia — catatan tidak disiarkan.',
+                'last_error' => mb_substr((string) ($hasil['ralat'] ?? 'Penyambung gagal.'), 0, 500),
             ]);
             $gagal++;
-            $butiran[] = ['platform' => $sasaran->platform, 'status' => 'failed', 'sebab' => 'penyambung belum tersedia'];
+            $butiran[] = [
+                'platform' => $sasaran->platform,
+                'status' => 'failed',
+                'sebab' => $hasil['ralat'] ?? 'penyambung gagal',
+            ];
         }
 
         $catatan->update([
@@ -170,6 +228,28 @@ class SocialBridgeService
         ]);
 
         return ['berjaya' => $berjaya, 'gagal' => $gagal, 'butiran' => $butiran];
+    }
+
+    /** Adakah catatan ini sudah diluluskan manusia? */
+    public function sudahDiluluskan(SocialPost $catatan): bool
+    {
+        $approval = (array) ($catatan->per_platform_overrides['approval'] ?? []);
+
+        return ! empty($approval['approved_at']) && ($approval['state'] ?? null) !== 'pending';
+    }
+
+    /**
+     * Catatan yang menunggu kelulusan (untuk papan pemuka).
+     *
+     * @return Collection<int, SocialPost>
+     */
+    public function menungguKelulusan(): Collection
+    {
+        return SocialPost::query()
+            ->where('status', SocialPost::STATUS_SCHEDULED)
+            ->get()
+            ->filter(fn (SocialPost $p) => ! $this->sudahDiluluskan($p))
+            ->values();
     }
 
     /**
