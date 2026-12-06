@@ -24,6 +24,15 @@ return Application::configure(basePath: dirname(__DIR__))
             \App\Http\Middleware\ThrottleRequests::class,
         ]);
 
+        // Route-model binding (SubstituteBindings) is a priority middleware and
+        // otherwise resolves models BEFORE `tenant` sets TenantContext — every
+        // tenant-scoped model bound from a URL segment then 404s despite the
+        // record existing (e.g. invoicing invoices show/cancel/download-pdf).
+        $middleware->prependToPriorityList(
+            \Illuminate\Routing\Middleware\SubstituteBindings::class,
+            \App\Http\Middleware\ResolveTenant::class,
+        );
+
         // AUDIT BAB 90 (S2/S3/S4): security headers + CSP
         $middleware->append(\App\Http\Middleware\SecureHeaders::class);
 

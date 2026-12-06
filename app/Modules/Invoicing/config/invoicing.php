@@ -41,6 +41,20 @@ return [
         'seller_postal_code' => env('INVOICING_SELLER_POSTAL_CODE'),
         'seller_email' => env('INVOICING_SELLER_EMAIL'),
         'seller_phone' => env('INVOICING_SELLER_PHONE'),
+
+        /*
+        | Item classification ("commodity") code sent with every line.
+        | 3-digit code from LHDN's published classification-code list; LHDN
+        | rejects a null/blank code. 022 is the tenant-wide fallback until
+        | per-item mapping exists — confirm its exact meaning in the sandbox.
+        */
+        'default_commodity_code' => env('INVOICING_EINVOIS_DEFAULT_COMMODITY_CODE', '022'),
+
+        // LHDN tax type code: 01 = Sales Tax, 02 = Service Tax, 06 = Not Applicable, E = Exempt.
+        'default_tax_type' => env('INVOICING_EINVOIS_DEFAULT_TAX_TYPE', '01'),
+
+        // UN/ECE unit code used when an item's UOM cannot be mapped. C62 = unit/piece.
+        'default_unit_code' => env('INVOICING_EINVOIS_DEFAULT_UNIT_CODE', 'C62'),
     ],
 
     /*
