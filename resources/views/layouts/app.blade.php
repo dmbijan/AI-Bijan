@@ -44,6 +44,12 @@
                         ['Automasi Aliran', '/app/flows', '⇄'],
                         ['AI Gateway', '/app/ai-gateway', '⚡'],
                     ],
+                    'B-POS' => [
+                        ['Semua B-POS', '/app/bpos', '▦'],
+                        ['Kaunter B-POS', '/sso/bpos/keluar?next=/dashboard/transactions', '▤'],
+                        ['Stok B-POS', '/sso/bpos/keluar?next=/dashboard/stock-mutations', '▥'],
+                        ['Laporan B-POS', '/sso/bpos/keluar?next=/dashboard/reports/sales', '◔'],
+                    ],
                     'Jualan & Pelanggan' => [
                         ['POS', '/app/pos', '▤'],
                         ['Meja & Pesanan', '/app/pos-meja', '▦'],
