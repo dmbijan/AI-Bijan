@@ -58,6 +58,13 @@
                         ['Affiliate', '/app/affiliate', '◇'],
                         ['B-Link', '/app/link', '⚯'],
                     ],
+                    'Jualan Lanjutan' => [
+                        ['COD', '/app/cod', '₵'],
+                        ['Pesanan', '/app/orders', '▤'],
+                        ['Penjadualan', '/app/scheduling', '◷'],
+                        ['Peringatan', '/app/reminders', '⏰'],
+                        ['Sales Copilot', '/app/sales-copilot', '✦'],
+                    ],
                     'Pemasaran' => [
                         ['Kempen', '/app/marketing', '◈'],
                         ['Kempen Blast', '/app/blast', '⚡'],
