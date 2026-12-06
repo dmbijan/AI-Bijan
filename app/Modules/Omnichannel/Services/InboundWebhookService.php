@@ -2,12 +2,21 @@
 
 namespace App\Modules\Omnichannel\Services;
 
+use App\Modules\Omnichannel\Models\Channel;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class InboundWebhookService
 {
+    /** Jenis saluran dalam `omnichannel_channels.type` bagi setiap vendor webhook. */
+    private const JENIS_SALURAN = [
+        'whatsapp' => ['whatsapp'],
+        'facebook' => ['facebook', 'facebook_messenger'],
+        'telegram' => ['telegram'],
+    ];
+
     /**
      * Handle incoming webhook from WhatsApp
      */
@@ -15,9 +24,9 @@ class InboundWebhookService
     {
         try {
             $payload = $request->all();
-            
+
             // Verify webhook signature
-            if (!$this->verifyWebhookSignature($request)) {
+            if (!$this->verifyWebhookSignature($request, 'whatsapp')) {
                 return response()->json(['error' => 'Invalid signature'], 401);
             }
 
@@ -38,12 +47,17 @@ class InboundWebhookService
     public function handleFacebook(Request $request)
     {
         try {
-            $payload = $request->all();
-            
-            // Verify webhook
-            if ($request->has('hub_challenge')) {
-                return response($request->hub_challenge);
+            // GET `hub.*` = cabaran langganan Meta. Token MESTI disahkan dahulu;
+            // sebelum ini cabaran dipulangkan tanpa semakan langsung.
+            if ($request->isMethod('GET') || $request->query->has('hub.challenge') || $request->query->has('hub_challenge')) {
+                return $this->jawabCabaranLangganan($request, 'facebook');
             }
+
+            if (! $this->verifyWebhookSignature($request, 'facebook')) {
+                return response()->json(['error' => 'Invalid signature'], 401);
+            }
+
+            $payload = $request->all();
 
             foreach ($payload['entry'] ?? [] as $entry) {
                 foreach ($entry['messaging'] ?? [] as $messageData) {
@@ -63,8 +77,12 @@ class InboundWebhookService
     public function handleTelegram(Request $request)
     {
         try {
+            if (! $this->verifyWebhookSignature($request, 'telegram')) {
+                return response()->json(['error' => 'Invalid signature'], 401);
+            }
+
             $update = $request->all();
-            
+
             if (isset($update['message'])) {
                 $this->processTelegramMessage($update['message']);
             }
@@ -189,12 +207,106 @@ class InboundWebhookService
     }
 
     /**
-     * Verify webhook signature
+     * Sahkan tandatangan badan permintaan webhook.
+     *
+     * - WhatsApp / Facebook (Meta): `X-Hub-Signature-256` = 'sha256=' . HMAC-SHA256(badan mentah, rahsia).
+     * - Telegram: `X-Telegram-Bot-Api-Secret-Token` mesti sama dengan rahsia saluran.
+     *
+     * ⚠️ Jika TIADA rahsia dikonfigurasikan untuk saluran (baris saluran tiada,
+     * atau `webhook_secret` kosong), fungsi ini MEMULANGKAN `true` dan menulis
+     * `Log::warning('webhook.unverified', ...)` supaya aplikasi langsung tidak
+     * terputus semasa pemilik belum siapkan kredensial — tetapi jurang itu
+     * kekal kelihatan dalam log. Failkan rahsia melalui panel Omnichannel.
+     *
+     * @param  string  $jenis  whatsapp|facebook|telegram
      */
-    protected function verifyWebhookSignature(Request $request)
+    protected function verifyWebhookSignature(Request $request, string $jenis = 'whatsapp')
     {
-        // TODO: Implement signature verification per channel
-        return true;
+        $saluran = $this->cariSaluran($jenis);
+        $berahsia = $saluran->filter(fn ($s) => filled($s->webhook_secret));
+
+        if ($berahsia->isEmpty()) {
+            Log::warning('webhook.unverified', [
+                'type' => $jenis,
+                'channel_id' => $saluran->first()?->id,
+                'path' => $request->path(),
+                'reason' => $saluran->isEmpty() ? 'no channel configured' : 'webhook_secret empty',
+            ]);
+
+            return true;
+        }
+
+        // Satu endpoint dikongsi semua tenant — terima jika tandatangan cocok
+        // dengan MANA-MANA rahsia saluran jenis ini.
+        if ($jenis === 'telegram') {
+            $diterima = (string) $request->header('X-Telegram-Bot-Api-Secret-Token', '');
+
+            return $diterima !== '' && $berahsia->contains(fn ($s) => hash_equals((string) $s->webhook_secret, $diterima));
+        }
+
+        // Meta: tandatangan dihantar sebagai 'sha256=<hex>' atas BADAN MENTAH.
+        $diterima = (string) $request->header('X-Hub-Signature-256', '');
+        if ($diterima === '') {
+            return false;
+        }
+
+        $mentah = $request->getContent();
+
+        return $berahsia->contains(
+            fn ($s) => hash_equals('sha256='.hash_hmac('sha256', $mentah, (string) $s->webhook_secret), $diterima)
+        );
+    }
+
+    /**
+     * Cabaran langganan Meta (`GET ?hub.mode=subscribe&hub.verify_token=…&hub.challenge=…`).
+     * Token disemak terhadap `config.webhook_verify_token`/`verify_token` saluran,
+     * atau `webhook_secret`. Tanpa token dikonfigurasikan: dibenarkan + amaran log
+     * (sama dasar dengan `verifyWebhookSignature`).
+     */
+    protected function jawabCabaranLangganan(Request $request, string $jenis)
+    {
+        $cabaran = $request->query('hub.challenge', $request->query('hub_challenge'));
+        $token = $request->query('hub.verify_token', $request->query('hub_verify_token'));
+
+        $saluran = $this->cariSaluran($jenis);
+        $jangkaan = $saluran
+            ->map(fn ($s) => ($s->config['webhook_verify_token'] ?? $s->config['verify_token'] ?? null) ?: $s->webhook_secret)
+            ->filter(fn ($v) => filled($v))
+            ->map(fn ($v) => (string) $v);
+
+        if ($jangkaan->isEmpty()) {
+            Log::warning('webhook.unverified', [
+                'type' => $jenis,
+                'channel_id' => $saluran->first()?->id,
+                'path' => $request->path(),
+                'reason' => 'verify token not configured',
+            ]);
+
+            return response((string) $cabaran);
+        }
+
+        if (! is_string($token) || $token === '' || ! $jangkaan->contains(fn ($v) => hash_equals($v, $token))) {
+            return response()->json(['error' => 'Invalid verify token'], 403);
+        }
+
+        return response((string) $cabaran);
+    }
+
+    /**
+     * Semua saluran bagi jenis webhook — LINTAS tenant (webhook tiada
+     * TenantContext), jadi skop global `tenant` mesti dilangkau.
+     *
+     * @return \Illuminate\Support\Collection<int, Channel>
+     */
+    protected function cariSaluran(string $jenis)
+    {
+        $jenis = self::JENIS_SALURAN[$jenis] ?? [$jenis];
+
+        return Channel::withoutGlobalScope('tenant')
+            ->whereIn('type', $jenis)
+            ->orderBy('is_active', 'desc')
+            ->orderBy('id')
+            ->get();
     }
 
     /**
