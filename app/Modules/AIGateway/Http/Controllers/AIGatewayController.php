@@ -240,6 +240,58 @@ class AIGatewayController extends Controller
         return response()->json(['success' => true, 'data' => $rows]);
     }
 
+    /**
+     * GET /api/v1/ai-gateway/admin/profitability — hasil, kos pembekal, untung.
+     *
+     * T-248: pelanggan bayar kos × 12; laporan ini tunjuk untung sebenar
+     * setiap model. Super Admin sahaja.
+     */
+    public function adminProfitability(Request $request): JsonResponse
+    {
+        $this->pastikanSuperAdmin($request);
+
+        $dari = $request->date('from') ?: now()->startOfMonth();
+        $hingga = $request->date('to') ?: now();
+
+        $perModel = \App\Modules\AIGateway\Models\AiUsageEvent::withoutGlobalScope('tenant')
+            ->whereBetween('created_at', [$dari->copy()->startOfDay(), $hingga->copy()->endOfDay()])
+            ->where('status', 'success')
+            ->get(['provider_model_id', 'model_display_name', 'credits_charged', 'cost_rm', 'metadata'])
+            ->groupBy('provider_model_id')
+            ->map(function ($rows, $modelId) {
+                $hasil = $kos = 0.0;
+
+                foreach ($rows as $r) {
+                    $hasil += (float) $r->cost_rm;
+                    $kos += (float) ($r->metadata['provider_cost_rm'] ?? 0);
+                }
+
+                return [
+                    'model' => $rows->first()->model_display_name,
+                    'provider_model_id' => $modelId,
+                    'requests' => $rows->count(),
+                    'revenue_rm' => round($hasil, 2),
+                    'provider_cost_rm' => round($kos, 2),
+                    'profit_rm' => round($hasil - $kos, 2),
+                    'margin_percent' => $hasil > 0 ? round((($hasil - $kos) / $hasil) * 100, 1) : null,
+                ];
+            })
+            ->sortByDesc('revenue_rm')
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'period' => ['from' => $dari->toDateString(), 'to' => $hingga->toDateString()],
+            'summary' => [
+                'revenue_rm' => round((float) $perModel->sum('revenue_rm'), 2),
+                'provider_cost_rm' => round((float) $perModel->sum('provider_cost_rm'), 2),
+                'profit_rm' => round((float) $perModel->sum('profit_rm'), 2),
+                'multiplier' => (float) \App\Modules\AIGateway\Models\AiPricingSetting::semasa()->pengganda(),
+            ],
+            'by_model' => $perModel,
+        ]);
+    }
+
     public function adminUpdateModelCost(Request $request, int $id): JsonResponse
     {
         $this->pastikanSuperAdmin($request);

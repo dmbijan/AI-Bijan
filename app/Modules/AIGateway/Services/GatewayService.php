@@ -249,6 +249,19 @@ class GatewayService
     /**
      * Log penggunaan
      */
+    /** Kos sebenar pembekal (RM) untuk satu permintaan — asas laporan untung. */
+    private function kosPembekal(AiModel $model, int $inputTokens, int $outputTokens): float
+    {
+        $kos = $model->providerCosts();
+
+        if ($kos['input'] === null && $kos['output'] === null) {
+            return 0.0;
+        }
+
+        return round(($inputTokens * (float) ($kos['input'] ?? 0.0))
+            + ($outputTokens * (float) ($kos['output'] ?? 0.0)), 8);
+    }
+
     /**
      * T-248: kredit = jumlah RM (kos pembekal × pengganda, lalai 12) dibundar ke sen.
      * Pasang semula pembundaran lama (100) jika model tiada kos pembekal.
@@ -297,7 +310,12 @@ class GatewayService
             'output_tokens' => $outputTokens,
             'total_tokens' => $totalTokens,
             'credits_charged' => $credits,
-            'cost_rm' => $credits * (float) config('ai_gateway.base_credit_rate', 0.0001),
+            // T-248: 1 kredit = 1 sen (RM0.01) — `base_credit_rate` lama
+            // (RM/token) menyebabkan laporan untung 100× lebih rendah.
+            'cost_rm' => round($credits / 100, 6),
+            'metadata' => [
+                'provider_cost_rm' => $this->kosPembekal($model, $inputTokens, $outputTokens),
+            ],
             'latency_ms' => $latencyMs,
             'status' => $status,
             'error_message' => $error,

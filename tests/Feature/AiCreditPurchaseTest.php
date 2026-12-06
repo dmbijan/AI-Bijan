@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Modules\AIGateway\Models\AiCreditPackage;
 use App\Modules\AIGateway\Models\AiCreditReservation;
 use App\Modules\AIGateway\Models\AiCreditWallet;
 use App\Modules\AIGateway\Services\CreditPurchaseService;
@@ -11,6 +10,7 @@ use App\Modules\Billing\Models\BillingCharge;
 use App\Modules\Billing\Services\ChipService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\Support\AksesTenant;
 use Tests\TestCase;
@@ -21,7 +21,7 @@ use Tests\TestCase;
  */
 class AiCreditPurchaseTest extends TestCase
 {
-    use RefreshDatabase, AksesTenant;
+    use AksesTenant, RefreshDatabase;
 
     protected function setUp(): void
     {
@@ -29,8 +29,8 @@ class AiCreditPurchaseTest extends TestCase
         RateLimiter::clear('auth');
         $this->setUpAkses();
         $this->app->instance(ChipService::class, ChipService::denganKunci('kunci-ujian', 'brand-ujian'));
-        \Illuminate\Support\Facades\Http::fake([
-            '*/purchases/' => \Illuminate\Support\Facades\Http::response([
+        Http::fake([
+            '*/purchases/' => Http::response([
                 'id' => 'purch-1',
                 'checkout_url' => 'https://gate.chip-in.asia/p/purch-1/',
                 'status' => 'created',
@@ -93,6 +93,44 @@ class AiCreditPurchaseTest extends TestCase
         $wallet->settle($holdA, 60, 'sebenar 60');
         $this->assertSame(40.0, (float) AiCreditWallet::forTenant($tenant->id)->fresh()->balance);
         $this->assertSame(AiCreditReservation::STATUS_SETTLED, $holdA->fresh()->status);
+    }
+
+    public function test_laluan_pakej_dan_checkout_cipta_invois(): void
+    {
+        [$owner, $tenant] = $this->daftar('beli-ui@ujian.test', 'Syarikat Beli UI');
+        $this->sebagai($owner, $tenant);
+        $this->dalamTenant($tenant);
+
+        $this->getJson('/api/v1/ai-gateway/credits/packages')->assertOk()
+            ->assertJsonPath('data.0.code', 'starter-rm50')
+            ->assertJsonPath('data.0.price', '50.00')
+            ->assertJsonPath('data.0.credits', 5000)
+            ->assertJsonMissingPath('data.0.supplier_cost');
+
+        $res = $this->postJson('/api/v1/ai-gateway/credits/checkout', [
+            'package_code' => 'starter-rm50',
+            'email' => 'beli-ui@ujian.test',
+            'name' => 'Beli UI',
+        ])->assertCreated();
+
+        $this->assertNotEmpty($res->json('data.checkout_url'));
+        $this->assertSame('50.00', $res->json('data.amount'));
+
+        $cas = BillingCharge::withoutGlobalScope('tenant')->findOrFail($res->json('data.charge_id'));
+        $this->assertSame(BillingCharge::KIND_TOPUP, $cas->kind);
+        $this->assertSame($tenant->id, (int) $cas->tenant_id);
+    }
+
+    public function test_checkout_pakej_tidak_wujud_pulang_422(): void
+    {
+        [$owner, $tenant] = $this->daftar('salah@ujian.test', 'Syarikat Salah');
+        $this->sebagai($owner, $tenant);
+        $this->dalamTenant($tenant);
+
+        $this->postJson('/api/v1/ai-gateway/credits/checkout', [
+            'package_code' => 'tiada-pakej',
+            'email' => 'salah@ujian.test',
+        ])->assertStatus(422);
     }
 
     public function test_release_pulangkan_hold(): void

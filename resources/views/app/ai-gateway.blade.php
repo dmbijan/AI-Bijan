@@ -91,11 +91,15 @@
     <div class="grid grid-2">
         <div class="card">
             <div class="card-header">
-                <div><h2 class="card-title">Tambah Kredit</h2></div>
+                <div>
+                    <h2 class="card-title">Tambah Kredit</h2>
+                    <p class="card-subtitle">1 kredit = RM0.01. Kredit masuk hanya selepas bayaran disahkan.</p>
+                </div>
             </div>
-            <p class="text-sm">Kredit AI ditambah hanya selepas pembayaran disahkan.</p>
-            <a class="btn btn-primary btn-block mt-3" href="/app/admin-pakej">Beli pakej kredit</a>
-            <div class="field-hint mt-3">Kredit top-up tamat tempoh selepas 30 hari.</div>
+            <div class="stack" id="pakejKredit">
+                <div class="skeleton" style="height:84px"></div>
+            </div>
+            <div class="field-hint mt-3">Kredit top-up tamat tempoh ikut pakej (30–365 hari) dihitung dari tarikh bayaran.</div>
         </div>
 
         <div class="card">
@@ -137,7 +141,7 @@ async function loadAll() {
     const ok = await App.loadSession();
     if (!ok) { location.href = '/login'; return; }
 
-    await Promise.all([loadWallet(), loadModels(), loadUsage(), loadLedger()]);
+    await Promise.all([loadWallet(), loadModels(), loadUsage(), loadLedger(), loadPakejKredit()]);
 }
 
 async function loadWallet() {
@@ -215,6 +219,47 @@ async function loadLedger() {
             </div>
         `).join('') : '<div class="empty"><div class="empty-text">Tiada transaksi.</div></div>';
     } catch { /* abaikan */ }
+}
+
+async function loadPakejKredit() {
+    try {
+        const r = await App.api.get('/api/v1/ai-gateway/credits/packages');
+        const pakej = r.data ?? [];
+        App.$('#pakejKredit').innerHTML = pakej.length ? pakej.map(p => `
+            <div class="row-between" style="padding:10px 0;border-bottom:1px solid var(--border)">
+                <div>
+                    <div class="text-sm">${App.escapeHtml(p.name)} ${p.is_promo ? '<span class="badge badge-warning">Promo</span>' : ''}</div>
+                    <div class="text-xs text-muted">${App.number(p.credits)} kredit · nilai RM${p.rm_value}</div>
+                </div>
+                <div style="text-align:right">
+                    <div class="text-sm mono">RM${p.price}</div>
+                    <button class="btn btn-sm mt-1" onclick="beliKredit('${App.escapeHtml(p.code)}')">Beli</button>
+                </div>
+            </div>
+        `).join('') : '<div class="empty"><div class="empty-text">Tiada pakej aktif.</div></div>';
+    } catch (e) {
+        App.$('#pakejKredit').innerHTML = `<div class="empty"><div class="empty-text">${App.escapeHtml(e.message)}</div></div>`;
+    }
+}
+
+async function beliKredit(code) {
+    const email = (App.state.user?.email) || prompt('E-mel untuk resit:');
+    if (!email) return;
+
+    try {
+        const r = await App.api.post('/api/v1/ai-gateway/credits/checkout', {
+            package_code: code, email,
+            name: App.state.user?.name ?? null,
+        });
+        if (r.data?.checkout_url) {
+            App.toast('Halaman bayaran dibuka.');
+            window.location.href = r.data.checkout_url;
+        } else {
+            App.toast('Invois dicipta tetapi tiada pautan bayaran.', 'error');
+        }
+    } catch (e) {
+        App.toast(e.message, 'error');
+    }
 }
 
 async function sendChat() {

@@ -134,5 +134,52 @@ class AiPricingTest extends TestCase
             ->where('tenant_id', $tenant->id)->where('type', 'deduction')->first();
         $this->assertNotNull($ledger, 'Caj penggunaan mesti ditulis ke ledger.');
         $this->assertLessThan(0, (float) $ledger->amount);
+
+        // T-248: 1 kredit = 1 sen. 3 kredit = RM0.03, bukan RM0.0003.
+        $event = DB::table('ai_usage_events')->where('tenant_id', $tenant->id)->where('status', 'success')->first();
+        $this->assertNotNull($event);
+        $this->assertEqualsWithDelta(0.03, (float) $event->cost_rm, 0.0001, 'Hasil runcit mesti kredit ÷ 100.');
+
+        $meta = json_decode((string) $event->metadata, true);
+        $this->assertEqualsWithDelta(0.002, (float) $meta['provider_cost_rm'], 0.000001, 'Kos pembekal sebenar: (1000×1e-6)+(500×2e-6).');
+    }
+
+    public function test_laporan_untung_super_admin(): void
+    {
+        [$admin, $tenant] = $this->daftar('admin-untung@ujian.test', 'Syarikat Untung');
+        $admin->forceFill(['is_platform_admin' => true])->save();
+        $this->sebagai($admin->fresh(), $tenant);
+
+        $this->model(['input' => 0.000001, 'output' => 0.000002]);
+        config(['ai_gateway.features.live_calls_enabled' => true, 'ai_gateway.model_routing.reasoning' => 'asai/harga-ujian']);
+        Http::fake(['*' => Http::response([
+            'choices' => [['message' => ['content' => 'ok']]],
+            'usage' => ['prompt_tokens' => 1000000, 'completion_tokens' => 0],
+        ], 200)]);
+
+        $this->dalamTenant($tenant);
+        app(WalletService::class)->topUp($tenant->id, 1000);
+        app(GatewayService::class)->call(
+            $tenant->id,
+            [['role' => 'user', 'content' => 'Ujian untung']],
+            'reasoning',
+            ['max_output_tokens' => 200]
+        );
+
+        $res = $this->getJson('/api/v1/ai-gateway/admin/profitability')->assertOk();
+
+        // Hasil = 1,000,000 × RM1e-6 × 12 = RM12.00 ; kos pembekal = RM1.00 ; untung RM11.00.
+        $res->assertJsonPath('summary.revenue_rm', 12)
+            ->assertJsonPath('summary.provider_cost_rm', 1)
+            ->assertJsonPath('summary.profit_rm', 11)
+            ->assertJsonPath('by_model.0.margin_percent', 91.7);
+    }
+
+    public function test_laporan_untung_hanya_super_admin(): void
+    {
+        [$owner, $tenant] = $this->daftar('bukan-admin@ujian.test', 'Syarikat Bukan Admin');
+        $this->sebagai($owner, $tenant);
+
+        $this->getJson('/api/v1/ai-gateway/admin/profitability')->assertForbidden();
     }
 }

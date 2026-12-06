@@ -1221,6 +1221,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/pricing', [AGCtrl::class, 'adminPricing']);
             Route::put('/pricing', [AGCtrl::class, 'adminUpdatePricing']);
             Route::get('/model-rates', [AGCtrl::class, 'adminModelRates']);
+            Route::get('/profitability', [AGCtrl::class, 'adminProfitability']);
             Route::put('/models/{id}/cost', [AGCtrl::class, 'adminUpdateModelCost'])->whereNumber('id');
         });
         // B-Helpdesk
