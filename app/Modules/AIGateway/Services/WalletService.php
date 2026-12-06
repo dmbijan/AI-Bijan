@@ -2,6 +2,7 @@
 
 namespace App\Modules\AIGateway\Services;
 
+use App\Modules\AIGateway\Models\AiCreditReservation;
 use App\Modules\AIGateway\Models\AiCreditWallet;
 use App\Modules\AIGateway\Models\AiUsageEvent;
 use Illuminate\Support\Facades\DB;
@@ -63,6 +64,141 @@ class WalletService
                 'balance_after' => $wallet->balance,
                 'reference' => null,
                 'description' => $description,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+
+            return $wallet->fresh();
+        });
+    }
+
+    // ===== T-248: reserve-then-settle =====
+
+    /**
+     * Baki yang benar-benar boleh dipakai — tolak hold aktif.
+     * Dikira dari ledger supaya tetap betul walaupun dua proses serentak.
+     */
+    public function available(int $tenantId): float
+    {
+        $wallet = AiCreditWallet::forTenant($tenantId);
+        $held = (float) AiCreditReservation::query()
+            ->where('tenant_id', $tenantId)
+            ->aktif()
+            ->sum('amount');
+
+        return round($wallet->effectiveBalance() - $held, 2);
+    }
+
+    /**
+     * Tahan anggaran kredit sebelum panggilan AI.
+     * Pulang rekod hold, atau null jika baki tidak cukup.
+     */
+    public function reserve(int $tenantId, float $amount, string $description = '', ?string $reference = null): ?AiCreditReservation
+    {
+        if ($amount <= 0) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($tenantId, $amount, $description, $reference) {
+            $tersedia = $this->available($tenantId);
+            if ($tersedia + 0.0001 < $amount) {
+                return null;
+            }
+
+            return AiCreditReservation::create([
+                'tenant_id' => $tenantId,
+                'reference' => $reference ?? (string) \Illuminate\Support\Str::ulid(),
+                'amount' => $amount,
+                'status' => AiCreditReservation::STATUS_HELD,
+                'description' => mb_substr($description, 0, 255),
+            ]);
+        });
+    }
+
+    /**
+     * Selesaikan hold dengan jumlah sebenar — tolak dari wallet dan tulis ledger.
+     * Jika sebenar lebih besar daripada hold, cuba ambil baki tambahan; jika tidak
+     * cukup, caj sebanyak yang ada (jangan biarkan penggunaan percuma).
+     */
+    public function settle(AiCreditReservation $hold, float $actual, string $description = ''): AiCreditWallet
+    {
+        return DB::transaction(function () use ($hold, $actual, $description) {
+            $id = $hold->id;
+            $hold = AiCreditReservation::query()->lockForUpdate()->find($id);
+            if ($hold === null) {
+                throw new \RuntimeException('Hold kredit tidak wujud.');
+            }
+            if ($hold->status !== AiCreditReservation::STATUS_HELD) {
+                return AiCreditWallet::forTenant($hold->tenant_id);
+            }
+
+            $wallet = AiCreditWallet::forTenant($hold->tenant_id);
+            $caj = round(min($actual, max((float) $wallet->effectiveBalance(), 0)), 2);
+
+            if ($caj > 0) {
+                $wallet->deduct($caj);
+                DB::table('ai_wallet_ledger')->insert([
+                    'tenant_id' => $hold->tenant_id,
+                    'type' => 'deduction',
+                    'amount' => -$caj,
+                    'balance_after' => $wallet->balance,
+                    'reference' => $hold->reference,
+                    'description' => $description ?: ($hold->description ?: 'Penggunaan AI'),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $hold->update([
+                'status' => AiCreditReservation::STATUS_SETTLED,
+                'settled_amount' => $caj,
+            ]);
+
+            return $wallet->fresh();
+        });
+    }
+
+    /**
+     * Lepaskan hold tanpa mengecaj — panggilan gagal atau dibatalkan.
+     */
+    public function release(AiCreditReservation $hold, string $reason = ''): void
+    {
+        DB::transaction(function () use ($hold, $reason) {
+            $hold = AiCreditReservation::query()->lockForUpdate()->find($hold->id);
+            if ($hold === null || $hold->status !== AiCreditReservation::STATUS_HELD) {
+                return;
+            }
+
+            $hold->update([
+                'status' => AiCreditReservation::STATUS_RELEASED,
+                'description' => mb_substr(trim(($hold->description ?? '').' — dilepas: '.$reason), 0, 255),
+            ]);
+        });
+    }
+
+    /**
+     * T-248: tarik balik kredit selepas refund — debit baki yang tinggal.
+     * Baki tidak boleh jadi negatif; selebihnya dicatat dalam description.
+     */
+    public function tarikBalik(int $tenantId, float $amount, string $description = ''): AiCreditWallet
+    {
+        return DB::transaction(function () use ($tenantId, $amount, $description) {
+            $wallet = AiCreditWallet::forTenant($tenantId);
+            $baki = (float) $wallet->balance;
+            $tarik = round(min($amount, max($baki, 0)), 2);
+
+            if ($tarik > 0) {
+                $wallet->balance = $baki - $tarik;
+                $wallet->save();
+            }
+
+            DB::table('ai_wallet_ledger')->insert([
+                'tenant_id' => $tenantId,
+                'type' => 'refund',
+                'amount' => -$tarik,
+                'balance_after' => $wallet->balance,
+                'reference' => null,
+                'description' => $description ?: 'Refund kredit AI',
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

@@ -96,11 +96,17 @@ class GatewayService
             return $this->failResponse('Permintaan melebihi had token maksimum.', $correlationId);
         }
 
-        // 6. Semak baki wallet
-        $wallet = AiCreditWallet::forTenant($tenantId);
+        // 6. Tahan anggaran kredit dahulu (T-248 reserve-then-settle) —
+        // dua permintaan serentak tidak boleh membelanjakan baki yang sama.
         $estimatedCredits = $this->kiraKredit($model, $estimatedTokens, (int) ($options['max_output_tokens'] ?? 1000));
+        $hold = $this->wallet->reserve(
+            $tenantId,
+            (float) $estimatedCredits,
+            "Penggunaan AI: {$model->display_name}",
+            $correlationId
+        );
 
-        if (!$wallet->canAfford($estimatedCredits)) {
+        if ($hold === null) {
             $this->logUsage($tenantId, $userId, $agentKey, $sourceModule, $model, $taskType, 0, 0, 0, 0, 0, AiUsageEvent::STATUS_BLOCKED, 'Baki kredit tidak mencukupi.', $correlationId);
             return $this->failResponse('Baki kredit AI tidak mencukupi. Sila top-up.', $correlationId);
         }
@@ -112,6 +118,7 @@ class GatewayService
             $latency = (int) ((microtime(true) - $start) * 1000);
 
             if (!$response['success']) {
+                $this->wallet->release($hold, 'provider gagal');
                 $this->recordFailure($model->provider_model_id);
                 $this->logUsage($tenantId, $userId, $agentKey, $sourceModule, $model, $taskType, 0, 0, 0, 0, $latency, AiUsageEvent::STATUS_FAILED, $response['error'] ?? null, $correlationId);
                 return $this->failResponse($response['error'] ?? 'Panggilan provider gagal.', $correlationId);
@@ -130,10 +137,12 @@ class GatewayService
             $outputTokens = (int) ($response['output_tokens'] ?? 0);
             $credits = $this->kiraKredit($model, $inputTokens, $outputTokens);
 
-            // 9. Tolak kredit — melalui WalletService supaya ledger ditulis (T-248)
-            if ($credits > 0) {
-                $this->wallet->deduct($tenantId, (float) $credits, "Penggunaan AI: {$model->display_name} ({$inputTokens} in / {$outputTokens} out)");
-            }
+            // 9. Selesaikan hold dengan jumlah sebenar — wallet + ledger (T-248)
+            $this->wallet->settle(
+                $hold,
+                (float) $credits,
+                "Penggunaan AI: {$model->display_name} ({$inputTokens} in / {$outputTokens} out)"
+            );
 
             // 10. Log penggunaan
             $usage = $this->logUsage(
@@ -159,6 +168,7 @@ class GatewayService
         } catch (\Throwable $e) {
             $latency = (int) ((microtime(true) - $start) * 1000);
             Log::error('AI Gateway call failed', ['error' => $e->getMessage(), 'correlation_id' => $correlationId]);
+            $this->wallet->release($hold, 'ralat: '.mb_substr($e->getMessage(), 0, 120));
             $this->recordFailure($model->provider_model_id);
             $this->logUsage($tenantId, $userId, $agentKey, $sourceModule, $model, $taskType, 0, 0, 0, 0, $latency, AiUsageEvent::STATUS_FAILED, $e->getMessage(), $correlationId);
 

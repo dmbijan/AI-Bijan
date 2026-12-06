@@ -136,6 +136,17 @@ class ChipWebhookService
             return ['status' => 'failed', 'mesej' => 'Jumlah tidak sepadan'];
         }
 
+        // T-248: top-up kredit AI — kredit masuk wallet, bukan langganan.
+        if ($cas->kind === BillingCharge::KIND_TOPUP) {
+            $baru = app(\App\Modules\AIGateway\Services\CreditPurchaseService::class)
+                ->kreditkanSelepasBayaran($cas);
+
+            return [
+                'status' => 'processed',
+                'mesej' => $baru ? 'Kredit AI ditambah' : 'Kredit sudah ditambah sebelum ini',
+            ];
+        }
+
         $baru = $this->billing->aktifkanSelepasBayaran($cas, $data['paid_at'] ?? $data['created_at'] ?? null);
 
         return [
@@ -157,6 +168,14 @@ class ChipWebhookService
     private function kendaliRefund(BillingCharge $cas): array
     {
         $this->billing->tandakanRefund($cas);
+
+        // T-248: refund top-up kredit — tarik balik kredit yang dibayar.
+        if ($cas->kind === BillingCharge::KIND_TOPUP) {
+            app(\App\Modules\AIGateway\Services\CreditPurchaseService::class)
+                ->tarikBalikKredit($cas);
+
+            return ['status' => 'processed', 'mesej' => 'Refund kredit direkod, kredit ditarik balik'];
+        }
 
         return ['status' => 'processed', 'mesej' => 'Refund direkod, komisen belum matang dibalikkan'];
     }

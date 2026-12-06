@@ -123,6 +123,59 @@ class AIGatewayController extends Controller
         ], 403);
     }
 
+    /** GET /api/v1/ai-gateway/credits/packages — pakej kredit untuk pelanggan. */
+    public function creditPackages(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => app(\App\Modules\AIGateway\Services\CreditPurchaseService::class)->pakejAktif(),
+            'nota' => '1 kredit = RM0.01. Kredit ditambah hanya selepas bayaran CHIP disahkan.',
+        ]);
+    }
+
+    /** GET /api/v1/ai-gateway/credits/summary — baki + harga jual (tanpa kos pembekal). */
+    public function creditSummary(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => app(\App\Modules\AIGateway\Services\CreditPurchaseService::class)
+                ->ringkasan($this->tenantId()),
+        ]);
+    }
+
+    /** POST /api/v1/ai-gateway/credits/checkout — cipta invois CHIP untuk pakej kredit. */
+    public function creditCheckout(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'package_code' => 'required|string|max:40',
+            'email' => 'required|email',
+            'name' => 'nullable|string|max:180',
+            'phone' => 'nullable|string|max:30',
+        ]);
+
+        try {
+            $hasil = app(\App\Modules\AIGateway\Services\CreditPurchaseService::class)->ciptaInvois(
+                $this->tenantId(),
+                $d['package_code'],
+                $d['email'],
+                $d['name'] ?? $request->user()?->name,
+                $d['phone'] ?? null,
+            );
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'charge_id' => $hasil['charge']->id,
+                'checkout_url' => $hasil['checkout_url'],
+                'amount' => (string) $hasil['charge']->amount,
+                'status' => $hasil['charge']->status,
+            ],
+        ], 201);
+    }
+
     /**
      * T-248: harga & kos pembekal hanya untuk Super Admin platform —
      * pemilik tenant tidak boleh menetapkan pengganda sendiri.

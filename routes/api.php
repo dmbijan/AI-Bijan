@@ -1195,6 +1195,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/wallet', [AGCtrl::class, 'getWallet']);
             Route::get('/wallet/ledger', [AGCtrl::class, 'walletLedger']);
             Route::get('/usage/summary', [AGCtrl::class, 'usageSummary']);
+            // T-248: pakej kredit + checkout CHIP (kredit hanya selepas bayaran disahkan)
+            Route::get('/credits/packages', [AGCtrl::class, 'creditPackages']);
+            Route::get('/credits/summary', [AGCtrl::class, 'creditSummary']);
+            Route::post('/credits/checkout', [AGCtrl::class, 'creditCheckout']);
         });
         // Admin (admin)
         Route::prefix('ai-gateway/admin')->middleware('perm:ai_gateway.admin')->group(function () {
