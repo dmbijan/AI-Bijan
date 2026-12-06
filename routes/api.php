@@ -95,6 +95,17 @@ Route::prefix('public/{slug}/helpdesk')->middleware('throttle:30,1')->where(['sl
 // Callback CHIP untuk bayaran pelanggan kedai (awam; tandatangan disahkan dengan kunci awam CHIP kedai)
 Route::post('webhooks/chip-kedai/{ulid}', [\App\Modules\Billing\Http\Controllers\KedaiPaymentController::class, 'callback'])
     ->middleware('throttle:120,1')->where('ulid', '[0-9A-Za-z]{26}');
+// Webhook saluran Omnichannel (WhatsApp/Facebook/Telegram) — AWAM: Meta & Telegram
+// tidak menghantar token sesi. Kebenaran = tandatangan HMAC-SHA256 (`X-Hub-Signature-256`)
+// atau token rahsia Telegram, disahkan dalam `InboundWebhookService::verifyWebhookSignature()`.
+// Merah: jika saluran tiada `webhook_secret`, permintaan DITERIMA + `webhook.unverified`
+// ditulis ke log (jangan putuskan integrasi live yang belum siap kredensial).
+Route::prefix('webhooks')->middleware('throttle:120,1')->group(function () {
+    Route::post('whatsapp', [WebhookController::class, 'handleWhatsApp']);
+    Route::post('facebook', [WebhookController::class, 'handleFacebook']);
+    Route::get('facebook', [WebhookController::class, 'handleFacebook']); // cabaran langganan hub.*
+    Route::post('telegram', [WebhookController::class, 'handleTelegram']);
+});
 // Menu meja QR (awam, token meja, had kadar)
 Route::prefix('public/meja/{token}')->middleware('throttle:60,1')->where(['token' => '[a-z0-9]{24}'])->group(function () {
     Route::get('/', [\App\Modules\POS\Http\Controllers\PublicDineController::class, 'show']);
@@ -142,12 +153,20 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('members/{id}/suspend', [$O, 'suspend'])->middleware('perm:members.manage')->whereNumber('id');
             Route::post('members/{id}/revoke', [$O, 'revoke'])->middleware('perm:members.manage')->whereNumber('id');
             Route::post('members/{id}/reactivate', [$O, 'reactivate'])->middleware('perm:members.manage')->whereNumber('id');
+            // SEMAKAN AKSES — sengaja TANPA `perm:` di laluan. Ahli biasa (peranan
+            // `staff`) tiada `members.view`; pagar `perm:members.view` di sini akan
+            // mematahkan semakan kendiri ("bolehkah saya buat X?"). Pagar sebenar
+            // ada dalam `OrganizationController::check()`: `$m` mesti ahli aktif dan
+            // memeriksa ahli LAIN hanya bila `members.view` ada (abort 403).
             Route::post('access/check', [$O, 'check']);
             Route::get('seats', [$O, 'seats'])->middleware('perm:members.view');
             Route::get('invitations', [$O, 'invitations'])->middleware('perm:members.invite');
             Route::post('invitations/{id}/resend', [$O, 'resendInvitation'])->middleware('perm:members.invite')->whereNumber('id');
             Route::post('invitations/{id}/cancel', [$O, 'cancelInvitation'])->middleware('perm:members.invite')->whereNumber('id');
             Route::post('roles/{id}/clone', [$O, 'cloneRole'])->middleware('perm:roles.manage')->whereNumber('id');
+            // SESI PERIBADI — setiap pengguna mengurus sesi MILIKNYA SENDIRI.
+            // Pengawal menapis `where('user_id', $r->user()->id)`; tiada `perm:`
+            // diperlukan (gating akan menghalang ahli biasa menamatkan sesi sendiri).
             Route::get('sessions', [$O, 'sessions']);
             Route::delete('sessions/{id}', [$O, 'revokeSession']);
         });
@@ -459,7 +478,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('site/forms/{id}', [FormCtrl::class, 'destroy'])->whereNumber('id');
             Route::post('site/forms/{id}/toggle-active', [FormCtrl::class, 'toggleActive'])->whereNumber('id');
         });
-        // Public form submission (portal awam — tiada auth; lihat config/semak-kebenaran.php)
+        // Borang awam — AWAM: pelawat laman (tiada akaun) menghantar data.
+        // Borang divalidasi terhadap konfigurasinya sendiri dan `is_active`;
+        // tiada data tenant dibaca selain takrif borang. Lihat
+        // `config/semak-kebenaran.php` → `laluan_tanpa_perm`.
         Route::post('site/forms/{id}/submit', [FormCtrl::class, 'submit'])->whereNumber('id')->middleware('throttle:30,1');
         // Domains
         Route::middleware('perm:site.view')->group(function () {
@@ -851,7 +873,9 @@ Route::middleware('auth:sanctum')->group(function () {
             // Generate signed PDF
             Route::get('documents/{id}/signed-pdf', [SigCtrl::class, 'generatePdf'])->whereNumber('id');
         });
-        // Shared document access (public)
+        // Dokumen kongsi — AWAM melalui token `shareLink` (rawak, disemak
+        // luput dalam `DocumentService::getByShareLink`). Bukan akses tenant:
+        // penerima tiada akaun. `perm:` tidak berkenaan di sini.
         Route::get('s/{shareLink}', [DocCtrl::class, 'getByShareLink']);
         // ============================================            // B-Omnichannel — Unified Customer Communication Platform            // ============================================
         // Channels (view)
@@ -893,13 +917,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('/{id}/escalate', [ConversationController::class, 'escalate'])->whereNumber('id');
             Route::post('/{id}/transfer', [ConversationController::class, 'transfer'])->whereNumber('id');
         });
-        // Public Webhooks (no auth required)
-        Route::prefix('webhooks')->group(function () {
-            Route::post('/whatsapp', [WebhookController::class, 'handleWhatsApp']);
-            Route::post('/facebook', [WebhookController::class, 'handleFacebook']);
-            Route::post('/telegram', [WebhookController::class, 'handleTelegram']);
-            Route::post('/email', [WebhookController::class, 'handleEmail']);
-        });
+        // (Webhook saluran omnichannel didaftarkan di bahagian AWAM di atas —
+        // tiada auth: Meta/Telegram tidak menghantar token sesi. Tandatangan
+        // HMAC/rahsia saluran disahkan dalam `InboundWebhookService`.)
         // ============================================            // B-Logistics — Warehouse, Stock & Shipping            // ============================================
         // Warehouses (view)
         Route::prefix('logistics/warehouses')->middleware('perm:logistics.view')->group(function () {

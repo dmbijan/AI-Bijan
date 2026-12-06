@@ -28,6 +28,16 @@ return [
         'api/v1/reseller/me',
         'api/v1/reseller/commissions',
 
+        // OAM — semakan akses & sesi peribadi.
+        // `access/check`: ahli bertanya tentang DIRINYA sendiri (peranan `staff`
+        // tiada `members.view`). Pagar dalam `OrganizationController::check()`:
+        // kepada ahli lain hanya bila `members.view` ada.
+        'api/v1/org/access/check',
+        // `sessions`/`session revoke`: pengawal menapis `user_id` pengguna sendiri;
+        // tiada data tenant lain boleh bocor.
+        'api/v1/org/sessions',
+        'api/v1/org/sessions/*',
+
         // Dokumen: kebenaran diperincikan dalam `DocumentController::bolehAkses()` —
         // pekerja boleh muat turun slip gajinya SENDIRI walaupun tiada
         // `documents.view`. Pagar `perm:` di laluan akan mematahkan kes ini.

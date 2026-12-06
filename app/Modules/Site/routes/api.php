@@ -81,7 +81,9 @@ use App\Modules\Site\Http\Controllers\AnalyticsController;
         Route::post('/{id}/toggle-active', [FormController::class, 'toggleActive'])->middleware('perm:site.manage');
         Route::get('/{id}/submissions', [FormController::class, 'submissions'])->middleware('perm:site.view');
         
-        // Public form submission endpoint
+        // Borang awam — AWAM (tiada `perm:`): pelawat laman menghantar data.
+        // Bendera `is_active` disemak dalam `FormController::submit`; lihat
+        // juga `config/semak-kebenaran.php` (`laluan_tanpa_perm`).
         Route::post('/{id}/submit', [FormController::class, 'submit']);
     });
 

@@ -173,6 +173,41 @@ class OrganizationAccessTest extends TestCase
     }
 
     #[Test]
+    public function staf_boleh_semak_akses_diri_sendiri_tetapi_tidak_ahli_lain(): void
+    {
+        // Peranan `staff` tiada `members.view` — pagar `perm:` di laluan
+        // `access/check` akan mematahkan semakan kendiri, jadi pagarnya di
+        // pengawal (`OrganizationController::check`).
+        $staf = $this->jemput($this->u, $this->t, 'staf@abc.my', ['staff']);
+        $m = $this->ahli('staf@abc.my');
+        $http = $this->sebagai($staf, $this->t);
+
+        $http->postJson('/api/v1/org/access/check', ['permission' => 'pos.view'])->assertOk();
+        $http->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view'])->assertOk();
+        $http->postJson('/api/v1/org/access/check', ['member_id' => $this->ahli('owner@abc.my')->id, 'permission' => 'pos.view'])->assertForbidden();
+    }
+
+    #[Test]
+    public function staf_boleh_senarai_dan_tamatkan_sesi_sendiri_tetapi_bukan_sesi_ahli_lain(): void
+    {
+        $staf = $this->jemput($this->u, $this->t, 'staf-sesi@abc.my', ['staff']);
+
+        // `SESSION_DRIVER=array` dalam ujian — tiada baris sebenar, jadi sisip
+        // rekod sesi tiruan untuk pemilik & staf terus ke jadual `sessions`.
+        foreach ([[$this->u->id, 'sesi-pemilik'], [$staf->id, 'sesi-staf']] as [$uid, $sid]) {
+            DB::table('sessions')->insert(['id' => $sid, 'user_id' => $uid, 'ip_address' => '127.0.0.1', 'user_agent' => 'ujian', 'payload' => '', 'last_activity' => time()]);
+        }
+
+        $http = $this->sebagai($staf, $this->t);
+        $this->assertCount(1, $http->getJson('/api/v1/org/sessions')->assertOk()->json('data'));
+
+        // Hash sesi ahli lain tidak boleh ditamatkan oleh staf.
+        $lain = hash('sha256', 'sesi-pemilik');
+        $http->deleteJson('/api/v1/org/sessions/'.$lain)->assertNotFound();
+        $this->assertSame(1, DB::table('sessions')->where('id', 'sesi-pemilik')->count());
+    }
+
+    #[Test]
     public function juruwang_boleh_checkout_tapi_tidak_urus_kaunter(): void
     {
         $r = $this->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 1', 'code' => 'K1'])->assertCreated();

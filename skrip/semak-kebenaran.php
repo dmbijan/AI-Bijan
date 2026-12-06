@@ -163,6 +163,10 @@ $tidakDigunakan = array_values(array_diff($katalog, array_keys($digunaSet)));
 $corakPagar = [
     'can(', '->can(', 'authorize(', 'Gate::', 'abort_unless(', 'abort_if(',
     'permissions()', '->hasRole(', 'isPlatformAdmin',
+    // Skop baris MILIK SENDIRI dianggap pagar: laluan seperti `/org/sessions`
+    // menapis `where('user_id', $r->user()->id)`, jadi tiada data pengguna lain
+    // boleh dibaca. Laluan yang TIDAK menapis ikut pengguna tetap gagal.
+    '->user()->id',
 ];
 $pagarDiPengawal = [];
 foreach ($dibenar as $pola) {
