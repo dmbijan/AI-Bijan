@@ -19,6 +19,10 @@
             <div class="field-error" hidden></div>
         </div>
 
+        <p class="text-xs text-muted" style="text-align:right;margin:-8px 0 16px">
+            <a href="/forgot-password">Lupa kata laluan?</a>
+        </p>
+
         <div id="formError" class="alert alert-danger" hidden></div>
 
         <button class="btn btn-primary btn-block" type="submit" id="submitBtn">Log Masuk</button>
