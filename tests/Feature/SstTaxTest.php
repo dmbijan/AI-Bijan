@@ -28,18 +28,16 @@ class SstTaxTest extends TestCase
         return [$u, $t, $this->sebagai($u, $t)];
     }
 
-    private function jualan($http, array $baris): int
+    /** Satu invois bertanda $status dengan baris bercukai $kod. */
+    private function invois($t, string $status, array $baris): void
     {
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'K'.uniqid()])->assertCreated();
-        $id = $http->postJson('/api/v1/pos/sales/draft', ['register_id' => $reg->json('id') ?? $reg->json('data.id')])->assertCreated();
-        $id = $id->json('id') ?? $id->json('data.id');
+        $inv = DB::table('invoices')->insertGetId(['tenant_id' => $t->id, 'invoice_number' => 'INV-'.$status.'-'.uniqid(),
+            'status' => $status, 'issue_date' => now()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
         foreach ($baris as $b) {
-            $http->postJson("/api/v1/pos/sales/{$id}/items", $b + ['quantity' => 1])->assertSuccessful();
+            DB::table('invoice_items')->insert(['invoice_id' => $inv, 'product_name' => $b['nama'], 'quantity' => 1,
+                'unit_price' => $b['harga'], 'tax_percentage' => $b['kadar'] ?? 0, 'tax_amount' => $b['cukai'],
+                'line_total' => $b['harga'] + $b['cukai'], 'tax_code' => $b['kod'], 'created_at' => now(), 'updated_at' => now()]);
         }
-        $jumlah = (float) DB::table('pos_sales')->where('id', $id)->value('total_amount');
-        $http->postJson("/api/v1/pos/sales/{$id}/pay", ['tenders' => [['method' => 'card', 'amount' => $jumlah]]])->assertSuccessful();
-
-        return $id;
     }
 
     #[Test]
@@ -90,32 +88,26 @@ class SstTaxTest extends TestCase
     }
 
     #[Test]
-    public function jualan_pos_dengan_kod_sst_masuk_draf_sst02_dan_baris_tanpa_kod_diberi_amaran(): void
+    public function draf_sst02_mengira_invois_berkod_dan_baris_tanpa_kod_diberi_amaran(): void
     {
         [, $t, $http] = $this->sedia();
-        $this->jualan($http, [
-            ['product_name' => 'Set makan', 'unit_price' => 50, 'tax_code' => 'SV6'],
-            ['product_name' => 'Hiasan meja', 'unit_price' => 100, 'tax_code' => 'ST10'],
-            ['product_name' => 'Air', 'unit_price' => 3, 'tax_code' => 'EX'],
+        // Invois dikeluarkan: SV6 dikumpul bersama, ST10 & EX ikut kod sendiri.
+        $this->invois($t, 'issued', [
+            ['nama' => 'Set makan', 'harga' => 50, 'cukai' => 3.0, 'kadar' => 6, 'kod' => 'SV6'],
+            ['nama' => 'Servis', 'harga' => 200, 'cukai' => 12.0, 'kadar' => 6, 'kod' => 'SV6'],
+            ['nama' => 'Hiasan meja', 'harga' => 100, 'cukai' => 10.0, 'kadar' => 10, 'kod' => 'ST10'],
+            ['nama' => 'Air', 'harga' => 3, 'cukai' => 0.0, 'kod' => 'EX'],
         ]);
-        $this->jualan($http, [['product_name' => 'Lama', 'unit_price' => 20, 'tax_rate' => 6]]);
-        $http->postJson('/api/v1/pos/sales/999999/items', ['product_name' => 'x', 'unit_price' => 1, 'quantity' => 1, 'tax_code' => 'TIADA']);
-
-        // Invois dikeluarkan dengan SV6 dikira bersama POS; draf dikecualikan.
-        foreach (['issued' => 200, 'draft' => 999] as $status => $amaun) {
-            $inv = DB::table('invoices')->insertGetId(['tenant_id' => $t->id, 'invoice_number' => 'INV-'.$status, 'status' => $status,
-                'issue_date' => now()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
-            DB::table('invoice_items')->insert(['invoice_id' => $inv, 'product_name' => 'Servis', 'quantity' => 1, 'unit_price' => $amaun,
-                'tax_percentage' => 6, 'tax_amount' => round($amaun * 0.06, 2), 'line_total' => round($amaun * 1.06, 2), 'tax_code' => 'SV6',
-                'created_at' => now(), 'updated_at' => now()]);
-        }
+        // Baris ada cukai tetapi tiada kod → laporkan sebagai tidak bertanda.
+        $this->invois($t, 'issued', [['nama' => 'Lama', 'harga' => 20, 'cukai' => 1.2, 'kadar' => 6, 'kod' => null]]);
+        // Draf tidak dikira.
+        $this->invois($t, 'draft', [['nama' => 'Draf', 'harga' => 999, 'cukai' => 59.94, 'kadar' => 6, 'kod' => 'SV6']]);
 
         $d = $http->getJson('/api/v1/finance/reports/sst-02?date='.now()->toDateString())->assertOk()->json('data');
         $ikut = collect($d['lines'])->keyBy('code');
         $this->assertEquals(250.0, $ikut['SV6']['taxable']);
         $this->assertEquals(15.0, $ikut['SV6']['tax']);
-        $this->assertSame(1, $ikut['SV6']['pos_lines']);
-        $this->assertSame(1, $ikut['SV6']['invoice_lines']);
+        $this->assertSame(2, $ikut['SV6']['invoice_lines']);
         $this->assertEquals(10.0, $ikut['ST10']['tax']);
         $this->assertEquals(0.0, $ikut['EX']['tax']);
         $this->assertEquals(10.0, $d['sales_tax']);
@@ -124,17 +116,6 @@ class SstTaxTest extends TestCase
         $this->assertSame(1, $d['untagged']['lines']);
         $this->assertEquals(1.2, $d['untagged']['tax']);
         $this->assertCount(2, $d['warnings']); // tiada no. pendaftaran + baris tanpa kod
-    }
-
-    #[Test]
-    public function kod_tidak_sah_pada_baris_pos_ditolak(): void
-    {
-        [, , $http] = $this->sedia();
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'K1'])->assertCreated();
-        $id = $http->postJson('/api/v1/pos/sales/draft', ['register_id' => $reg->json('id') ?? $reg->json('data.id')])->assertCreated();
-        $id = $id->json('id') ?? $id->json('data.id');
-        $http->postJson("/api/v1/pos/sales/{$id}/items", ['product_name' => 'x', 'unit_price' => 10, 'quantity' => 1, 'tax_code' => 'ZZ9'])
-            ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'ZZ9'));
     }
 
     #[Test]
@@ -154,28 +135,11 @@ class SstTaxTest extends TestCase
     }
 
     #[Test]
-    public function kod_lalai_dikenakan_di_checkout_pos_dan_juruwang_boleh_baca_kod(): void
+    public function kod_lalai_mesti_kod_sah(): void
     {
-        [$u, $t, $http] = $this->sedia();
-        $http->putJson('/api/v1/finance/tax-settings', ['default_tax_code' => 'SV6'])->assertOk();
+        [, , $http] = $this->sedia();
+        $http->putJson('/api/v1/finance/tax-settings', ['default_tax_code' => 'SV6'])->assertOk()
+            ->assertJsonPath('data.default_tax_code', 'SV6');
         $http->putJson('/api/v1/finance/tax-settings', ['default_tax_code' => 'TIADA'])->assertStatus(422);
-
-        $kasir = $this->jemput($u, $t, 'kasir@bunga.my', ['cashier']);
-        $k = $this->sebagai($kasir, $t)->getJson('/api/v1/pos/tax-codes')->assertOk()->json('data');
-        $this->assertSame('SV6', $k['default']);
-        $this->assertContains('SV8', array_column($k['codes'], 'code'));
-
-        $http = $this->sebagai($u, $t);
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'K1'])->assertCreated();
-        $regId = $reg->json('id') ?? $reg->json('data.id');
-        // Tiada tax_code → lalai SV6 (RM100 + 6). tax_code null → tidak bercukai. SV8 eksplisit → 8%.
-        $s = $http->postJson('/api/v1/pos/sales/checkout', ['register_id' => $regId, 'items' => [
-            ['product_name' => 'Set makan', 'quantity' => 1, 'unit_price' => 100],
-            ['product_name' => 'Air', 'quantity' => 1, 'unit_price' => 10, 'tax_code' => null],
-            ['product_name' => 'Hiasan', 'quantity' => 2, 'unit_price' => 25, 'tax_code' => 'SV8'],
-        ], 'tenders' => [['method' => 'card', 'amount' => 170]]])->assertCreated()->json('data');
-        $this->assertEquals(170.0, (float) $s['total_amount']);
-        $kod = collect($s['items'])->pluck('tax_code', 'product_name');
-        $this->assertSame(['Set makan' => 'SV6', 'Air' => null, 'Hiasan' => 'SV8'], $kod->all());
     }
 }

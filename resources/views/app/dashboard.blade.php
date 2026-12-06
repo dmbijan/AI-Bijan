@@ -35,7 +35,7 @@
 <div id="jawapanAksi" hidden style="margin:-8px 0 16px"><button class="btn btn-sm" type="button" onclick="hantarWa()">Hantar ke WhatsApp</button></div>
 
 <div class="hk-kad" id="kadBisnes" aria-live="polite">
-    <div class="stat"><a href="/app/pos"><span class="stat-label">Jualan hari ni</span><span class="stat-value" id="kJualan">—</span><span class="stat-delta" id="kJualanSub">&nbsp;</span><span class="hk-aksi">Buka kaunter →</span></a></div>
+    <div class="stat"><a href="/app/bpos"><span class="stat-label">Jualan &amp; kaunter</span><span class="stat-value">B-POS</span><span class="stat-delta">&nbsp;</span><span class="hk-aksi">Buka B-POS →</span></a></div>
     <div class="stat" id="kadHutang"><a href="/app/invoicing"><span class="stat-label">Duit belum kutip</span><span class="stat-value" id="kHutang">—</span><span class="stat-delta" id="kHutangSub">&nbsp;</span><span class="hk-aksi">Lihat invois →</span></a></div>
     <div class="stat" id="kadStok"><a href="/app/inventory"><span class="stat-label">Stok perlu tindakan</span><span class="stat-value" id="kStok">—</span><span class="stat-delta" id="kStokSub">&nbsp;</span><span class="hk-aksi">Semak stok →</span></a></div>
     <div class="stat" id="kadLulus"><a href="/app/kelulusan"><span class="stat-label">Cadangan AI untuk diluluskan</span><span class="stat-value" id="kLulus">—</span><span class="stat-delta">&nbsp;</span><span class="hk-aksi">Buka Peti Kelulusan →</span></a></div>
@@ -99,7 +99,7 @@
 
 @push('scripts')
 <script>
-const CADANGAN = ['Jualan hari ni?', 'Siapa belum bayar?', 'Stok apa nak habis?', 'Laporan tutup kedai'];
+const CADANGAN = ['Siapa belum bayar?', 'Stok apa nak habis?', 'Cari pelanggan Ali'];
 App.$('#cadangan').innerHTML = CADANGAN.map(c => `<button type="button" onclick="tanya(this.textContent)">${c}</button>`).join('');
 
 async function tanya(soalan) {
@@ -131,16 +131,14 @@ async function alat(nama) {
 }
 async function loadBisnes() {
     const rm = n => App.rupiah(n ?? 0);
-    const [jual, hutang, stok, isu, lulus] = await Promise.all([
-        alat('pos.ringkasan_hari'), alat('invois.lewat_bayar'), alat('stok.rendah'), alat('pos.semakan_stok'),
+    const [hutang, stok, lulus] = await Promise.all([
+        alat('invois.lewat_bayar'), alat('stok.rendah'),
         App.api.get('/api/v1/approvals?status=pending').catch(() => null),
     ]);
-    if (jual) { App.$('#kJualan').textContent = rm(jual.jumlah); App.$('#kJualanSub').textContent = `${jual.bilangan_jualan} transaksi`; }
-    else App.$('#kJualanSub').textContent = 'Tiada akses';
     if (hutang) { App.$('#kHutang').textContent = rm(hutang.jumlah_tertunggak); App.$('#kHutangSub').textContent = `${hutang.bilangan} invois lewat`; App.$('#kadHutang').dataset.perhatian = hutang.bilangan ? '1' : '0'; }
     else App.$('#kHutangSub').textContent = 'Tiada akses';
-    const nStok = (stok?.bilangan ?? 0) + (isu?.bilangan ?? 0);
-    if (stok || isu) { App.$('#kStok').textContent = nStok; App.$('#kStokSub').textContent = `${stok?.bilangan ?? 0} hampir habis · ${isu?.bilangan ?? 0} isu jualan`; App.$('#kadStok').dataset.perhatian = nStok ? '1' : '0'; }
+    const nStok = stok?.bilangan ?? 0;
+    if (stok) { App.$('#kStok').textContent = nStok; App.$('#kStokSub').textContent = `${nStok} hampir habis`; App.$('#kadStok').dataset.perhatian = nStok ? '1' : '0'; }
     else App.$('#kStokSub').textContent = 'Tiada akses';
     const senarai = Array.isArray(lulus) ? lulus : (lulus?.data ?? null);
     if (senarai) { App.$('#kLulus').textContent = senarai.length; App.$('#kadLulus').dataset.perhatian = senarai.length ? '1' : '0'; }

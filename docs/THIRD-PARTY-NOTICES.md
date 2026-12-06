@@ -11,6 +11,10 @@ Ciri POS dalam `app/Modules/POS/` (BAB 88: dine-in, modifier, caj perkhidmatan,
 tender berbilang, syif tunai, TNG soundbox, kelulusan diskaun) dijadikan asas
 daripada **B-Pos System** (`b-pos-system/`).
 
+> **T-247 (7 Dis 2026):** `app/Modules/POS/` telah dibuang daripada AI BIJAN —
+> B-POS ialah produk POS. Notis MIT di bawah **kekal** kerana ia meliputi salinan
+> POS yang masih hidup dalam produk B-POS.
+
 ### Status lesen sebenar
 
 | Lapisan | Lesen | Pemilik |

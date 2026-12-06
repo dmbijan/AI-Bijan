@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * FIN-018 Pengurusan Tunai: peti tunai kecil (petty cash) & peti besi, kiraan ikut denominasi,
- * deposit tunai ke bank (dipadankan dalam rekonsiliasi bank). Laci POS kekal di modul POS (cash_shifts).
+ * deposit tunai ke bank (dipadankan dalam rekonsiliasi bank).
  */
 return new class extends Migration
 {
@@ -33,7 +33,8 @@ return new class extends Migration
             $t->string('description', 255)->nullable();
             $t->string('reference', 60)->nullable(); // no resit / slip deposit
             $t->foreignId('bank_account_id')->nullable()->constrained()->nullOnDelete(); // deposit
-            $t->foreignId('cash_shift_id')->nullable()->constrained('cash_shifts')->nullOnDelete(); // terima dari laci POS
+            // T-247: laci POS AI Bijan dibuang (B-POS yang pegang kaunter) — kolum kekal nullable.
+            $t->unsignedBigInteger('cash_shift_id')->nullable();
             $t->boolean('is_reconciled')->default(false); // deposit dipadankan dengan penyata bank
             $t->foreignId('created_by')->nullable()->constrained('users')->nullOnDelete();
             $t->timestamps();
@@ -44,7 +45,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $t->foreignId('cash_box_id')->nullable()->constrained()->cascadeOnDelete();
-            $t->foreignId('cash_shift_id')->nullable()->constrained('cash_shifts')->nullOnDelete();
+            $t->unsignedBigInteger('cash_shift_id')->nullable();
             $t->json('denominations');               // {"100":2,"50":1,"0.50":4}
             $t->decimal('counted_total', 18, 2);
             $t->decimal('expected_total', 18, 2);

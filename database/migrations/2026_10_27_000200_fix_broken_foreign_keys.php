@@ -36,8 +36,6 @@ return new class extends Migration
     private const ROSAK = [
         'sales_order_items' => [['product_id', 'products']],
         'invoice_items' => [['product_id', 'products']],
-        'pos_sales' => [['client_id', 'crm_clients']],
-        'pos_sale_items' => [['product_id', 'inventory_products']],
         'bookings_appointments' => [['client_id', 'crm_clients']],
         'marketing_contacts' => [['contact_id', 'crm_contacts']],
         'marketing_voucher_usage' => [['order_id', 'orders']],

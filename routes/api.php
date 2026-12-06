@@ -10,9 +10,6 @@ use App\Http\Controllers\Api\V1\InventoryController as Inv;
 use App\Http\Controllers\Api\V1\ManufacturingController as Mfg;
 use App\Http\Controllers\Api\V1\ProjectController as Prj;
 use App\Http\Controllers\Api\V1\TenantController;
-use App\Modules\POS\Http\Controllers\CashShiftController;
-use App\Modules\POS\Http\Controllers\RegisterController;
-use App\Modules\POS\Http\Controllers\SaleController;
 use App\Modules\Booking\Http\Controllers\AppointmentController;
 use App\Modules\Booking\Http\Controllers\ServiceController;
 use App\Modules\Booking\Http\Controllers\SlotController;
@@ -92,9 +89,6 @@ Route::prefix('public/{slug}/helpdesk')->middleware('throttle:30,1')->where(['sl
     Route::post('tickets/{token}/reply', [HelpdeskController::class, 'publicReply'])->middleware('throttle:10,10');
     Route::get('articles', [HelpdeskController::class, 'publicArticles']);
 });
-// Callback CHIP untuk bayaran pelanggan kedai (awam; tandatangan disahkan dengan kunci awam CHIP kedai)
-Route::post('webhooks/chip-kedai/{ulid}', [\App\Modules\Billing\Http\Controllers\KedaiPaymentController::class, 'callback'])
-    ->middleware('throttle:120,1')->where('ulid', '[0-9A-Za-z]{26}');
 // Webhook saluran Omnichannel (WhatsApp/Facebook/Telegram) — AWAM: Meta & Telegram
 // tidak menghantar token sesi. Kebenaran = tandatangan HMAC-SHA256 (`X-Hub-Signature-256`)
 // atau token rahsia Telegram, disahkan dalam `InboundWebhookService::verifyWebhookSignature()`.
@@ -105,12 +99,6 @@ Route::prefix('webhooks')->middleware('throttle:120,1')->group(function () {
     Route::post('facebook', [WebhookController::class, 'handleFacebook']);
     Route::get('facebook', [WebhookController::class, 'handleFacebook']); // cabaran langganan hub.*
     Route::post('telegram', [WebhookController::class, 'handleTelegram']);
-});
-// Menu meja QR (awam, token meja, had kadar)
-Route::prefix('public/meja/{token}')->middleware('throttle:60,1')->where(['token' => '[a-z0-9]{24}'])->group(function () {
-    Route::get('/', [\App\Modules\POS\Http\Controllers\PublicDineController::class, 'show']);
-    Route::post('pesanan', [\App\Modules\POS\Http\Controllers\PublicDineController::class, 'store'])->middleware('throttle:10,5');
-    Route::get('pesanan/{akses}', [\App\Modules\POS\Http\Controllers\PublicDineController::class, 'order'])->where('akses', '[A-Za-z0-9]{40}');
 });
 // Webhook Vision Service (BAB 56C) — HMAC sahkan dalam controller, tiada sesi pengguna
 Route::post('vision/ingest/{cameraId}', [\App\Modules\Vision\Http\Controllers\VisionController::class, 'ingest'])
@@ -279,35 +267,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post('assets/{id}/dispose', [AssetController::class, 'dispose'])->whereNumber('id');
             Route::post('assets/{id}/maintenance', [AssetController::class, 'scheduleMaintenance'])->whereNumber('id');
             Route::post('assets/maintenance/{id}/complete', [AssetController::class, 'completeMaintenance'])->whereNumber('id');
-        });
-        // B-POS — Point of Sale
-        Route::middleware('perm:pos.view')->group(function () {
-            Route::get('pos/registers', [RegisterController::class, 'index']);
-            Route::get('pos/registers/{id}', [RegisterController::class, 'show'])->whereNumber('id');
-            Route::get('pos/shifts', [CashShiftController::class, 'index']);
-            Route::get('pos/shifts/open/{registerId}', [CashShiftController::class, 'getOpen'])->whereNumber('registerId');
-            Route::get('pos/shifts/{id}', [CashShiftController::class, 'show'])->whereNumber('id');
-            Route::get('pos/sales', [SaleController::class, 'index']);
-            Route::get('pos/sales/{id}', [SaleController::class, 'show'])->whereNumber('id');
-            Route::get('pos/sales/summary', [SaleController::class, 'summary']);
-            Route::get('pos/shifts/summary', [CashShiftController::class, 'summary']);
-        });
-        Route::middleware('perm:pos.manage')->group(function () {
-            Route::post('pos/registers', [RegisterController::class, 'store']);
-            Route::put('pos/registers/{id}', [RegisterController::class, 'update'])->whereNumber('id');
-            Route::delete('pos/registers/{id}', [RegisterController::class, 'destroy'])->whereNumber('id');
-            Route::post('pos/registers/{id}/toggle', [RegisterController::class, 'toggleActive'])->whereNumber('id');
-            Route::get('pos/registers/{id}/summary', [RegisterController::class, 'salesSummary'])->whereNumber('id');
-            Route::post('pos/shifts/open', [CashShiftController::class, 'open']);
-            Route::post('pos/shifts/{id}/close', [CashShiftController::class, 'close'])->whereNumber('id');
-            Route::post('pos/shifts/{id}/lock', [CashShiftController::class, 'lock'])->whereNumber('id');
-            Route::post('pos/sales/draft', [SaleController::class, 'storeDraft']);
-            Route::post('pos/sales/{saleId}/items', [SaleController::class, 'addItem'])->whereNumber('saleId');
-            Route::put('pos/sales/items/{itemId}', [SaleController::class, 'updateItem'])->whereNumber('itemId');
-            Route::delete('pos/sales/items/{itemId}', [SaleController::class, 'removeItem'])->whereNumber('itemId');
-            Route::post('pos/sales/{saleId}/complete', [SaleController::class, 'complete'])->whereNumber('saleId');
-            Route::post('pos/sales/{saleId}/cancel', [SaleController::class, 'cancel'])->whereNumber('saleId');
-            Route::post('pos/sales/{saleId}/refund', [SaleController::class, 'refund'])->whereNumber('saleId');
         });
         // B-Booking — Service Booking & Appointments
         Route::middleware('perm:booking.view')->group(function () {

@@ -59,11 +59,6 @@ class TaxController extends Controller
         return response()->json(['data' => $k]);
     }
 
-    public function posCodes(): JsonResponse
-    {
-        return response()->json(['data' => $this->svc->kodPos()]);
-    }
-
     public function settings(): JsonResponse
     {
         return response()->json(['data' => $this->svc->tetapan()]);

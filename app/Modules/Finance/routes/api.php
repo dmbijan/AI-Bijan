@@ -67,7 +67,6 @@ Route::middleware('perm:finance.manage')->group(function () {
     Route::post('/cash-boxes/{id}/entries', [Cash::class, 'entry'])->whereNumber('id')->middleware('company.scope');
     Route::post('/cash-boxes/{id}/top-up', [Cash::class, 'topUp'])->whereNumber('id')->middleware('company.scope');
     Route::post('/cash-boxes/{id}/deposit', [Cash::class, 'deposit'])->whereNumber('id')->middleware('company.scope');
-    Route::post('/cash-boxes/{id}/receive-drop', [Cash::class, 'receiveDrop'])->whereNumber('id')->middleware('company.scope');
     Route::post('/cash-counts', [Cash::class, 'count'])->middleware('company.scope');
 
     Route::post('/tax-codes', [Tax::class, 'storeCode']);

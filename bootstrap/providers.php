@@ -58,7 +58,6 @@ return [
     App\Modules\MediaStudio\MediaStudioServiceProvider::class,
     App\Modules\Omnichannel\OmnichannelServiceProvider::class,
     App\Modules\Orders\OrdersServiceProvider::class,
-    App\Modules\POS\POSServiceProvider::class,
     App\Modules\Payroll\PayrollServiceProvider::class,
     App\Modules\PersonalAssistant\PersonalAssistantServiceProvider::class,
     App\Modules\Projects\ProjectsServiceProvider::class,

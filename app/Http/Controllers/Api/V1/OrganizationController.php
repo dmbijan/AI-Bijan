@@ -135,7 +135,6 @@ class OrganizationController extends Controller
 
     private const LINKS = [
         'warehouse' => [\App\Models\Warehouse::class, 'Gudang / outlet'],
-        'register' => [\App\Modules\POS\Models\POSRegister::class, 'Kaunter POS'],
         'employee' => [\App\Modules\HRMS\Models\Employee::class, 'Pekerja'],
     ];
 
@@ -149,7 +148,7 @@ class OrganizationController extends Controller
                 'id' => $x->id, 'org_unit_id' => $x->org_unit_id,
                 'name' => $type === 'employee' ? trim($x->first_name.' '.$x->last_name) : $x->name,
                 'code' => $x->code ?? $x->employee_no ?? null,
-                'hint' => $type === 'register' && ! $x->org_unit_id && $x->warehouse_id ? 'ikut gudang' : null,
+                'hint' => null,
             ])->values()];
         }
 

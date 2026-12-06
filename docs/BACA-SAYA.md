@@ -118,7 +118,7 @@ Katalog penuh: [`KATALOG-MODUL-AI-BIJAN.md`](KATALOG-MODUL-AI-BIJAN.md)
 | **WhatsApp** | Jangan guna `whatsapp-web.js` — guna WhatsApp Business Cloud API |
 | **Menu tersembunyi** | Bukan kawalan keselamatan. API dikawal `perm:` + `module:` |
 | **`migrate:fresh`** | Memadam data dev — jalankan semula `db:seed` + `cipta-tenant-ujian.php` |
-| **`rmdir app\Filament\Resources`** | Memadam resource manual — jalankan `pulih-pos.php` selepas `jana-resource.php` |
+| **`rmdir app\Filament\Resources`** | Memadam resource — `jana-resource.php` hanya menjana semula yang ada definisi; resource tulisan tangan hilang |
 | **Produksi** | `composer audit` mesti 0, ujian staging, `sync-perm.php` pada DB produksi |
 | **Angka dokumen** | Sentiasa `php skrip/semak-dokumen.php` sebelum mempercayai angka |
 

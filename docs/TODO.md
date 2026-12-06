@@ -999,7 +999,7 @@ Ditambah 16 kebenaran baharu (view/manage/approve/reports) → **208 kebenaran**
 
 **Skrip penyelenggaraan baharu:**
 - `skrip/jana-resource.php` — jana 59 resource (definisi dalam fail)
-- `skrip/pulih-pos.php` — pulihkan 3 resource POS manual (WAJIB selepas jana semula)
+- ~~`skrip/pulih-pos.php`~~ — dibuang bersama modul POS (T-247, 7 Dis 2026)
 - `skrip/sync-perm.php` — segerakkan permission daripada config → DB + beri
   semua kebenaran kepada `tenant_owner` setiap tenant
 - `skrip/naik-plan.php` — naik taraf tenant ke plan (untuk ujian visual)

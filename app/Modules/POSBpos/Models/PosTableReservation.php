@@ -3,9 +3,7 @@
 namespace App\Modules\POSBpos\Models;
 
 use App\Models\Concerns\BelongsToTenant;
-use App\Modules\POS\Models\POSDineTable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Tempahan meja — pelanggan tempah meja sebelum datang.
@@ -66,9 +64,4 @@ class PosTableReservation extends Model
         'party_size' => 2,
         'duration_minutes' => 90,
     ];
-
-    public function meja(): BelongsTo
-    {
-        return $this->belongsTo(POSDineTable::class, 'dine_table_id');
-    }
 }

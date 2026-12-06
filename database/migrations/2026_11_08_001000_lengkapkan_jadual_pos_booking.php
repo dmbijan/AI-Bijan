@@ -13,43 +13,15 @@ use Illuminate\Support\Facades\Schema;
  * kanonik ke `database/migrations/`, migrasi ini menambah jadual yang
  * tertinggal sebelum salinan modul dibuang.
  *
- *  - `cash_shifts`           (POS)
  *  - `bookings_appointments` (Booking) — versi modul lebih lengkap
+ *
+ * ⚠️ T-247: `cash_shifts` (POS) tidak lagi dicipta — modul POS AI Bijan dibuang
+ * kerana B-POS yang memegang POS. Jadual lama di pelayan dibiarkan (0 baris).
  */
 return new class extends Migration
 {
     public function up(): void
     {
-        if (! Schema::hasTable('cash_shifts')) {
-            Schema::create('cash_shifts', function (Blueprint $t) {
-                $t->id();
-                $t->foreignId('tenant_id')->constrained('tenants')->cascadeOnDelete();
-
-                // FK ke pos_registers hanya jika jadual wujud (fikiran berhati-hati).
-                if (Schema::hasTable('pos_registers')) {
-                    $t->foreignId('register_id')->constrained('pos_registers')->cascadeOnDelete();
-                } else {
-                    $t->unsignedBigInteger('register_id')->nullable();
-                }
-
-                $t->foreignId('opened_by')->nullable()->constrained('users')->nullOnDelete();
-                $t->foreignId('closed_by')->nullable()->constrained('users')->nullOnDelete();
-                $t->string('status', 20)->default('open');
-                $t->decimal('opening_cash', 15, 2)->default(0);
-                $t->decimal('closing_cash', 15, 2)->nullable();
-                $t->decimal('expected_cash', 15, 2)->nullable();
-                $t->decimal('cash_discrepancy', 15, 2)->nullable();
-                $t->date('shift_date')->nullable();
-                $t->timestamp('opened_at')->nullable();
-                $t->timestamp('closed_at')->nullable();
-                $t->text('notes')->nullable();
-                $t->timestamps();
-
-                $t->index(['tenant_id', 'status']);
-                $t->index('register_id');
-            });
-        }
-
         if (! Schema::hasTable('bookings_appointments')) {
             Schema::create('bookings_appointments', function (Blueprint $t) {
                 $t->id();
@@ -101,6 +73,5 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('bookings_appointments');
-        Schema::dropIfExists('cash_shifts');
     }
 };

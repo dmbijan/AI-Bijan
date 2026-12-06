@@ -9,6 +9,38 @@ sebelum ini berselerak dalam `TODO.md`, supaya `TODO.md` boleh menjadi senarai
 
 ---
 
+## v9.8 — Keluarkan POS AI Bijan (T-247)
+
+7 Dis 2026. Modul POS dalaman AI Bijan dibuang sepenuhnya kerana **B-POS** ialah
+produk POS yang lengkap dan sudah ada menu meja QR sendiri.
+
+### Dibuang
+
+- `app/Modules/POS/` — 48 fail (18 model, 11 servis, 13 pengawal, 5 migrasi, config, provider).
+- View `app/pos`, `app/pos-meja`, `pos/menu-meja`; laluan `/app/pos`, `/app/pos-meja`,
+  `/meja/{token}` dan `/api/v1/public/meja/{token}` (menu QR meja awam).
+- 3 resource Filament POS (`PosSales`, `PosRegisters`, `CashShifts`) + `skrip/pulih-pos.php`.
+- Laluan `api/v1/pos/*` (register, syif, jualan, bayaran berbayang) dan `webhooks/chip-kedai`.
+- Alat ejen `pos.ringkasan_hari`, `pos.semakan_stok`, `pos.laporan_tutup_kedai`; soalan
+  jualan/tutup kedai dalam "Tanya AI Bijan".
+- `pos.sell` permission, `pos.discount_amount`/`pos.refund_amount` had peranan,
+  `DataScope::registers()`, Org link `register`.
+- Bahagian POS `CashManagementService` (drop/kirа syif), `TaxService::drafSst02()`
+  (join `pos_sale_items`), `PautanWhatsApp::teksResit()`, `public/assets/pos-luar-talian.js`.
+
+### Dikekalkan
+
+- `POSBpos` (kad hadiah, tempahan meja, food court, kedai online) dan permission
+  `pos.view` / `pos.manage` yang menjaganya.
+- `CashBox` / `CashCount` (petty cash), `TenantPaymentGateway`, `ChipService`, `PaymentLink`.
+- Jadual DB POS dibiar (semua 0 baris) — tiada migrasi memadam.
+
+### Ujian
+
+7 fail ujian POS dibuang; 6 lagi ditulis semula ikut B-POS / invois sahaja.
+
+---
+
 ## v9.7 — UI Penuh 76 Modul (Filament)
 
 ### Kerja berbukti kod

@@ -33,26 +33,4 @@ class PautanWhatsApp
 
         return 'https://wa.me/'.($n ?? '').'?text='.rawurlencode($teks);
     }
-
-    /** Resit ringkas jualan POS untuk dihantar kepada pelanggan. */
-    public static function teksResit(\App\Modules\POS\Models\POSSale $s, string $syarikat): string
-    {
-        $rm = fn ($n) => 'RM '.number_format((float) $n, 2);
-        $b = ["*{$syarikat}*", "Resit: {$s->sale_no}", 'Tarikh: '.optional($s->completed_at ?? $s->created_at)->timezone('Asia/Kuala_Lumpur')->format('d/m/Y H:i'), ''];
-        foreach ($s->items as $i) {
-            $q = rtrim(rtrim(number_format((float) $i->quantity, 3, '.', ''), '0'), '.');
-            $b[] = "{$q} × {$i->product_name} — {$rm($i->line_total)}";
-        }
-        $b[] = '';
-        $b[] = "*Jumlah: {$rm($s->total_amount)}*";
-        if ($s->payment_method) {
-            $label = ['cash' => 'Tunai', 'card' => 'Kad', 'ewallet' => 'E-Wallet', 'tng' => "Touch 'n Go", 'duitnow' => 'DuitNow QR',
-                'credit' => 'Kredit', 'voucher' => 'Baucar', 'split' => 'Berpisah'];
-            $b[] = 'Bayaran: '.($label[$s->payment_method] ?? $s->payment_method);
-        }
-        $b[] = '';
-        $b[] = 'Terima kasih! 🙏';
-
-        return implode("\n", $b);
-    }
 }

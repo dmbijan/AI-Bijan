@@ -17,7 +17,7 @@
 <div class="page-head">
     <div>
         <h1 class="page-title">Mula Berniaga</h1>
-        <p class="page-desc">Tampal menu atau senarai harga anda. Ejen Penyediaan akan sediakan gudang, kaunter dan produk, dan kedai terus boleh menjual.</p>
+        <p class="page-desc">Tampal menu atau senarai harga anda. Ejen Penyediaan akan sediakan gudang dan produk, dan kedai terus boleh menjual melalui B-POS.</p>
     </div>
 </div>
 
@@ -82,8 +82,8 @@ async function siapkan() {
             const h = r.hasil;
             App.$('#pratonton').innerHTML = `<div class="mb-done"><div class="big">✅</div>
                 <h2 class="card-title">Kedai siap berniaga</h2>
-                <p class="text-sm">${h.produk_dicipta} produk baharu${h.produk_sedia_ada ? `, ${h.produk_sedia_ada} sudah ada` : ''} · kaunter <b>${App.escapeHtml(h.kaunter)}</b> · gudang <b>${App.escapeHtml(h.gudang)}</b></p>
-                <a class="btn btn-primary btn-lg mt-4" href="/app/pos">Buka kaunter & mula jual</a></div>`;
+                <p class="text-sm">${h.produk_dicipta} produk baharu${h.produk_sedia_ada ? `, ${h.produk_sedia_ada} sudah ada` : ''} · gudang <b>${App.escapeHtml(h.gudang)}</b></p>
+                <a class="btn btn-primary btn-lg mt-4" href="/app/bpos">Buka B-POS & mula jual</a></div>`;
             App.$('#btnSiap').hidden = true;
         } catch (e) {
             const ralat = App.$('#ralat');

@@ -89,7 +89,7 @@ class OrganizationAccessTest extends TestCase
         $this->dalamTenant($this->t);
         $kasyer = Role::where('key', 'cashier')->first();
         $id = $this->postJson('/api/v1/roles', ['name' => 'Juruwang Kanan', 'parent_id' => $kasyer->id, 'permissions' => ['inventory.view'], 'denies' => ['pos.manage'],
-            'limits' => ['pos.discount_amount' => 50]])->assertCreated()->json('id');
+            'limits' => ['purchase.amount' => 50]])->assertCreated()->json('id');
         $r = collect($this->getJson('/api/v1/roles')->json('roles'))->firstWhere('id', $id);
         $this->assertContains('inventory.view', $r['effective']);
         $this->assertContains('pos.view', $r['effective']); // diwarisi
@@ -100,10 +100,10 @@ class OrganizationAccessTest extends TestCase
         $staf = $this->jemput($this->u, $this->t, 'kanan@abc.my', ['cashier']);
         $m = $this->ahli('kanan@abc.my');
         $this->sebagai($this->u, $this->t)->putJson("/api/v1/members/{$m->id}", ['roles' => ['juruwang_kanan']])->assertOk();
-        $c = $this->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view', 'amount' => 80, 'limit_key' => 'pos.discount_amount'])->json('data');
+        $c = $this->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view', 'amount' => 80, 'limit_key' => 'purchase.amount'])->json('data');
         $this->assertFalse($c['allowed']);
         $this->assertSame('limit', $c['step']);
-        $this->assertTrue($this->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view', 'amount' => 40, 'limit_key' => 'pos.discount_amount'])->json('data.allowed'));
+        $this->assertTrue($this->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view', 'amount' => 40, 'limit_key' => 'purchase.amount'])->json('data.allowed'));
         $this->assertSame('permission', $this->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.manage'])->json('data.step'));
         $this->sebagai($staf, $this->t)->getJson('/api/v1/org/members')->assertForbidden();
     }
@@ -208,15 +208,16 @@ class OrganizationAccessTest extends TestCase
     }
 
     #[Test]
-    public function juruwang_boleh_checkout_tapi_tidak_urus_kaunter(): void
+    public function juruwang_boleh_jual_tapi_tidak_urus_kaunter(): void
     {
-        $r = $this->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 1', 'code' => 'K1'])->assertCreated();
-        $reg = $r->json('id') ?? $r->json('data.id');
+        // T-247: kaunter AI Bijan dibuang; jualan dibuat di B-POS yang guna
+        // `pos.view` / `pos.manage` yang sama. Semakan akses kekal.
         $kasyer = $this->jemput($this->u, $this->t, 'kasyer@abc.my', ['cashier']);
+        $m = $this->ahli('kasyer@abc.my');
         $http = $this->sebagai($kasyer, $this->t);
-        $sale = $http->postJson('/api/v1/pos/sales/checkout', ['register_id' => $reg, 'items' => [['product_name' => 'Ros', 'quantity' => 1, 'unit_price' => 5]], 'tenders' => [['method' => 'cash', 'amount' => 5]]])
-            ->assertCreated()->json('data.id');
-        $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 2', 'code' => 'K2'])->assertForbidden();
-        $http->postJson("/api/v1/pos/sales/{$sale}/refund", ['reason' => 'x'])->assertForbidden();
+
+        $this->assertTrue($http->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.view'])->json('data.allowed'));
+        $this->assertFalse($http->postJson('/api/v1/org/access/check', ['member_id' => $m->id, 'permission' => 'pos.manage'])->json('data.allowed'));
+        $http->getJson('/api/v1/pos-bpos/gift-cards')->assertOk();
     }
 }

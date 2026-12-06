@@ -36,14 +36,19 @@ return new class extends Migration
             $t->timestamps();
         });
 
-        Schema::table('pos_sale_items', fn (Blueprint $t) => $t->string('tax_code', 10)->nullable());
+        // T-247: jadual POS AI Bijan dibuang (B-POS yang pegang POS) — jaga pasang baru.
+        if (Schema::hasTable('pos_sale_items')) {
+            Schema::table('pos_sale_items', fn (Blueprint $t) => $t->string('tax_code', 10)->nullable());
+        }
         Schema::table('invoice_items', fn (Blueprint $t) => $t->string('tax_code', 10)->nullable());
     }
 
     public function down(): void
     {
         Schema::table('invoice_items', fn (Blueprint $t) => $t->dropColumn('tax_code'));
-        Schema::table('pos_sale_items', fn (Blueprint $t) => $t->dropColumn('tax_code'));
+        if (Schema::hasTable('pos_sale_items')) {
+            Schema::table('pos_sale_items', fn (Blueprint $t) => $t->dropColumn('tax_code'));
+        }
         Schema::dropIfExists('tax_settings');
         Schema::dropIfExists('tax_codes');
     }

@@ -49,7 +49,7 @@ class AgenticAsasTest extends TestCase
         $alat = collect($this->sebagai($u, $t)->getJson('/api/v1/ai-agents/tools')->assertOk()->json('data'))->keyBy('name');
 
         $this->assertSame('tinggi', $alat['produk.ubah_harga']['risk']);
-        $this->assertSame('rendah', $alat['pos.ringkasan_hari']['risk']);
+        $this->assertSame('rendah', $alat['stok.rendah']['risk']);
         $this->assertSame('inventory.manage', $alat['produk.ubah_harga']['permission']);
     }
 
@@ -58,36 +58,8 @@ class AgenticAsasTest extends TestCase
     {
         [$u, $t] = $this->sedia();
         $http = $this->sebagai($u, $t);
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 1', 'code' => 'K1'])->assertCreated();
-        $http->postJson('/api/v1/pos/sales/checkout', [
-            'register_id' => $reg->json('id') ?? $reg->json('data.id'),
-            'items' => [['product_name' => 'Kad', 'quantity' => 2, 'unit_price' => 5]],
-            'tenders' => [['method' => 'cash', 'amount' => 10]],
-        ])->assertCreated();
 
-        $this->jalan($http, 'pos.ringkasan_hari')->assertOk()->assertJsonPath('hasil.bilangan_jualan', 1)->assertJsonPath('hasil.jumlah', 10);
         $this->jalan($http, 'stok.rendah')->assertOk()->assertJsonPath('hasil.senarai.0.sku', 'ROS')->assertJsonPath('hasil.senarai.0.baki', 3);
-    }
-
-    #[Test]
-    public function laporan_tutup_kedai_dalam_bm(): void
-    {
-        [$u, $t] = $this->sedia();
-        $http = $this->sebagai($u, $t);
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 1', 'code' => 'K1'])->assertCreated();
-        $http->postJson('/api/v1/pos/sales/checkout', [
-            'register_id' => $reg->json('id') ?? $reg->json('data.id'),
-            'items' => [['product_name' => 'Jambangan Ros', 'quantity' => 2, 'unit_price' => 25], ['product_name' => 'Kad', 'quantity' => 1, 'unit_price' => 5]],
-            'tenders' => [['method' => 'duitnow', 'amount' => 55]],
-        ])->assertCreated();
-
-        $r = $this->jalan($http, 'pos.laporan_tutup_kedai')->assertOk();
-
-        $teks = $r->json('hasil.teks');
-        $this->assertStringContainsString('Jualan: RM 55.00 (1 transaksi', $teks);
-        $this->assertStringContainsString('duitnow: RM 55.00', $teks);
-        $this->assertStringContainsString('Terlaris: Jambangan Ros ×2', $teks);
-        $this->assertSame('Jambangan Ros', $r->json('hasil.terlaris.0.nama'));
     }
 
     #[Test]
@@ -109,16 +81,7 @@ class AgenticAsasTest extends TestCase
         $kopi = Item::where('name', 'Kopi O')->first();
         $this->assertTrue($kopi->is_stock);
         $this->assertEquals(50, (float) app(StockEngine::class)->onHand($kopi->id, Warehouse::where('type', 'outlet')->value('id')));
-        $this->assertNotNull(\App\Modules\POS\Models\POSRegister::query()->value('warehouse_id'), 'Kaunter dipaut ke gudang.');
-
-        // Terus boleh jual
-        $reg = \App\Modules\POS\Models\POSRegister::query()->value('id');
-        $http->postJson('/api/v1/pos/sales/checkout', [
-            'register_id' => $reg, 'items' => [['product_id' => $kopi->id, 'product_name' => 'Kopi O', 'quantity' => 2, 'unit_price' => 2.8]],
-            'tenders' => [['method' => 'cash', 'amount' => 5.6]],
-        ])->assertCreated();
-        $this->dalamTenant($t);
-        $this->assertEquals(48, (float) app(StockEngine::class)->onHand($kopi->id, Warehouse::where('type', 'outlet')->value('id')));
+        $this->assertSame('Kafe Baru', $r->json('hasil.gudang'), 'Gudang kedai disediakan untuk B-POS.');
     }
 
     #[Test]

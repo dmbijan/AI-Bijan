@@ -30,8 +30,6 @@ class AccessService
     public const LIMIT_KEYS = [
         'approval.amount' => 'Had lulus perbelanjaan / dokumen (RM)',
         'purchase.amount' => 'Had pesanan belian tanpa kelulusan (RM)',
-        'pos.discount_amount' => 'Had diskaun POS setiap jualan (RM)',
-        'pos.refund_amount' => 'Had pulangan wang POS (RM)',
     ];
 
     public const DATA_SCOPES = [

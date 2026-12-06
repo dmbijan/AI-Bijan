@@ -7,13 +7,10 @@ class AgentToolRegistry
 {
     /** @var array<class-string<AgentTool>> */
     public const ALAT = [
-        PosRingkasanHari::class,
-        PosSemakanStok::class,
         StokRendah::class,
         InvoisBelumBayar::class,
         PelangganCari::class,
         ProdukUbahHarga::class,
-        PosLaporanTutup::class,
         PenyediaanKedai::class,
     ];
 

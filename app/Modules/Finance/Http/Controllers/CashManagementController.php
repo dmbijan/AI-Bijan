@@ -7,7 +7,6 @@ use App\Modules\Finance\Models\BankAccount;
 use App\Modules\Finance\Models\CashBox;
 use App\Modules\Finance\Models\CashCount;
 use App\Modules\Finance\Services\CashManagementService;
-use App\Modules\POS\Models\CashShift;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
@@ -71,25 +70,15 @@ class CashManagementController extends Controller
         return $this->cuba(fn () => $this->svc->deposit($peti, $bank, (float) $d['amount'], $d['reference'] ?? null, $d['entry_date'] ?? null, $r->user()->id), 'finance.cash_deposit', 201);
     }
 
-    public function receiveDrop(Request $r, int $id): JsonResponse
-    {
-        $d = $r->validate(['cash_shift_id' => 'required|integer', 'amount' => 'required|numeric|min:0.01']);
-        $peti = CashBox::findOrFail($id);
-        $syif = CashShift::findOrFail($d['cash_shift_id']);
-
-        return $this->cuba(fn () => $this->svc->terimaDropSyif($peti, $syif, (float) $d['amount'], $r->user()->id), 'finance.cash_drop_received', 201);
-    }
-
     public function count(Request $r): JsonResponse
     {
         $d = $r->validate([
-            'cash_box_id' => 'nullable|integer|required_without:cash_shift_id', 'cash_shift_id' => 'nullable|integer',
+            'cash_box_id' => 'required|integer',
             'denominations' => 'required|array', 'note' => 'nullable|string|max:255',
         ]);
-        $peti = isset($d['cash_box_id']) ? CashBox::findOrFail($d['cash_box_id']) : null;
-        $syif = isset($d['cash_shift_id']) ? CashShift::findOrFail($d['cash_shift_id']) : null;
+        $peti = CashBox::findOrFail($d['cash_box_id']);
 
-        return $this->cuba(fn () => $this->svc->kira($peti, $syif, $d['denominations'], $d['note'] ?? null, $r->user()->id), 'finance.cash_counted', 201);
+        return $this->cuba(fn () => $this->svc->kira($peti, $d['denominations'], $d['note'] ?? null, $r->user()->id), 'finance.cash_counted', 201);
     }
 
     public function adjust(Request $r, int $countId): JsonResponse
@@ -112,7 +101,7 @@ class CashManagementController extends Controller
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
-        app(AuditLogger::class)->log($peristiwa, $hasil, null, $hasil->only(['type', 'amount', 'variance', 'counted_total', 'cash_box_id', 'cash_shift_id']));
+        app(AuditLogger::class)->log($peristiwa, $hasil, null, $hasil->only(['type', 'amount', 'variance', 'counted_total', 'cash_box_id']));
 
         return response()->json(['data' => $hasil], $kod);
     }

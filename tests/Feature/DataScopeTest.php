@@ -29,10 +29,6 @@ class DataScopeTest extends TestCase
 
     private int $wB;
 
-    private int $rA;
-
-    private int $rB;
-
     private $mgr;
 
     protected function setUp(): void
@@ -48,23 +44,10 @@ class DataScopeTest extends TestCase
         $this->wB = $http->postJson('/api/v1/inventory/warehouses', ['code' => 'JHR', 'name' => 'Johor', 'type' => 'outlet'])->json('id');
         $http->putJson('/api/v1/org/links', ['type' => 'warehouse', 'ids' => [$this->wA], 'org_unit_id' => $this->uA])->assertOk();
         $http->putJson('/api/v1/org/links', ['type' => 'warehouse', 'ids' => [$this->wB], 'org_unit_id' => $this->uB])->assertOk();
-        $rA = $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter Kajang', 'code' => 'KA'])->assertCreated();
-        $rB = $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter Johor', 'code' => 'KB'])->assertCreated();
-        $this->rA = $rA->json('id') ?? $rA->json('data.id');
-        $this->rB = $rB->json('id') ?? $rB->json('data.id');
-        $http->putJson('/api/v1/org/links', ['type' => 'register', 'ids' => [$this->rA], 'org_unit_id' => $this->uA])->assertOk();
-        $http->putJson('/api/v1/org/links', ['type' => 'register', 'ids' => [$this->rB], 'org_unit_id' => $this->uB])->assertOk();
-
         $this->mgr = $this->jemput($this->u, $this->t, 'pengurus@abc.my', ['tenant_admin', 'hr_manager', 'sales_manager', 'finance_manager']);
         $this->dalamTenant($this->t);
         $m = TenantUser::where('user_id', $this->mgr->id)->first();
         $this->sebagai($this->u, $this->t)->putJson("/api/v1/org/members/{$m->id}/scope", ['org_unit_id' => $this->uA, 'data_scope' => 'unit_tree'])->assertOk();
-    }
-
-    private function jual(int $reg, string $nama): void
-    {
-        $r = $this->postJson('/api/v1/pos/sales/checkout', ['register_id' => $reg, 'items' => [['product_name' => $nama, 'quantity' => 1, 'unit_price' => 10]], 'tenders' => [['method' => 'cash', 'amount' => 10]]]);
-        $this->assertSame(201, $r->status(), (string) $r->getContent());
     }
 
     #[Test]
@@ -87,22 +70,6 @@ class DataScopeTest extends TestCase
         $http->postJson("/api/v1/inventory/movements/{$tr}/post")->assertOk();
         $http->postJson("/api/v1/inventory/movements/{$tr}/receive")->assertForbidden(); // hanya Johor boleh terima
         $this->sebagai($this->u, $this->t)->postJson("/api/v1/inventory/movements/{$tr}/receive")->assertOk();
-    }
-
-    #[Test]
-    public function pos_kaunter_dan_jualan_ikut_cawangan(): void
-    {
-        $this->jual($this->rB, 'Johor');
-        $http = $this->sebagai($this->mgr, $this->t);
-        $this->jual($this->rA, 'Kajang');
-        $http->postJson('/api/v1/pos/sales/checkout', ['register_id' => $this->rB, 'items' => [['product_name' => 'X', 'quantity' => 1, 'unit_price' => 1]], 'tenders' => [['method' => 'cash', 'amount' => 1]]])->assertForbidden();
-        $regs = $http->getJson('/api/v1/pos/registers')->json();
-        $this->assertSame([$this->rA], collect($regs['data'] ?? $regs)->pluck('id')->all());
-        $sales = $http->getJson('/api/v1/pos/sales')->json();
-        $this->assertSame([$this->rA], collect($sales['data']['data'] ?? $sales['data'] ?? $sales)->pluck('register_id')->unique()->values()->all());
-
-        $own = $this->sebagai($this->u, $this->t)->getJson('/api/v1/pos/sales')->json();
-        $this->assertCount(2, collect($own['data']['data'] ?? $own['data'] ?? $own));
     }
 
     #[Test]
@@ -136,7 +103,7 @@ class DataScopeTest extends TestCase
         $this->sebagai($this->u, $this->t)->putJson("/api/v1/org/members/{$adm->id}/scope", ['org_unit_id' => $this->uA, 'data_scope' => 'own_unit'])->assertOk();
         $admin = User::where('email', 'admin@abc.my')->first();
         $this->sebagai($admin, $this->t)->putJson('/api/v1/org/links', ['type' => 'warehouse', 'ids' => [$this->wB], 'org_unit_id' => $this->uA])->assertForbidden();
-        $this->assertCount(3, $this->sebagai($this->u, $this->t)->getJson('/api/v1/org/links')->json('data'));
+        $this->assertCount(2, $this->sebagai($this->u, $this->t)->getJson('/api/v1/org/links')->json('data'));
     }
 
     private function senarai($res): \Illuminate\Support\Collection

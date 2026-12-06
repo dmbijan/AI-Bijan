@@ -69,7 +69,7 @@
     <div class="card" style="padding:0"><div id="sTree"></div></div>
     <div class="card mt-4" style="padding:0">
         <div class="card-header" style="padding:16px 16px 0"><div><h2 class="card-title">Tautkan ke unit</h2>
-            <p class="card-subtitle">Tetapkan gudang, kaunter POS dan pekerja milik cawangan/jabatan mana. Ahli berskop cawangan hanya nampak rekod unitnya. Rekod tanpa unit hanya dilihat oleh ahli berskop seluruh organisasi.</p></div></div>
+            <p class="card-subtitle">Tetapkan gudang, kaunter B-POS dan pekerja milik cawangan/jabatan mana. Ahli berskop cawangan hanya nampak rekod unitnya. Rekod tanpa unit hanya dilihat oleh ahli berskop seluruh organisasi.</p></div></div>
         <div id="sLinks"></div>
     </div>
 </section>

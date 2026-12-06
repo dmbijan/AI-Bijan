@@ -21,7 +21,7 @@ class AppShellUiTest extends TestCase
         $modules = [
             'ai-agents', 'team-ai', 'openbot', 'command-centre', 'prospects',
             'blast', 'boardroom', 'personal-ai', 'flows', 'ai-gateway', 'pejabat',
-            'pos', 'crm', 'invoicing', 'marketplace', 'booking', 'omnichannel',
+            'crm', 'invoicing', 'marketplace', 'booking', 'omnichannel',
             'helpdesk', 'loyalty', 'affiliate', 'link', 'marketing', 'site',
             'inventory', 'cogs', 'manufacturing', 'logistics', 'scm', 'assets',
             'finance', 'payroll', 'hrms', 'projects', 'sign-docs', 'analytics',
@@ -51,7 +51,7 @@ class AppShellUiTest extends TestCase
     {
         $modules = [
             'command-centre', 'prospects', 'blast', 'boardroom', 'personal-ai',
-            'ai-gateway', 'pos', 'inventory', 'cogs', 'brainhub', 'industry',
+            'ai-gateway', 'inventory', 'cogs', 'brainhub', 'industry',
         ];
 
         foreach ($modules as $module) {
@@ -86,7 +86,7 @@ class AppShellUiTest extends TestCase
     public function test_labels_are_bound_to_their_controls(): void
     {
         $modules = [
-            'boardroom', 'personal-ai', 'ai-gateway', 'prospects', 'blast', 'pos',
+            'boardroom', 'personal-ai', 'ai-gateway', 'prospects', 'blast',
         ];
 
         foreach ($modules as $module) {

@@ -118,8 +118,7 @@ Titik kesihatan HTTP:
 | `cipta-tenant-ujian.php` | Cipta pengguna + tenant ujian + plan enterprise |
 | `naik-plan.php` | Naik taraf tenant ke plan (pengesahan visual) |
 | `semak-dokumen.php` | Sahkan angka dokumentasi vs kod |
-| `jana-resource.php` | Jana resource Filament (**jalankan `pulih-pos.php` selepasnya**) |
-| `pulih-pos.php` | Pulihkan 3 resource POS manual |
+| `jana-resource.php` | Jana resource Filament |
 | `tukar_db.ps1` | Tukar `.env` SQLite ↔ MySQL (dengan sandaran) |
 | `semak_mysql.php` | Audit migration untuk keserasian MySQL |
 

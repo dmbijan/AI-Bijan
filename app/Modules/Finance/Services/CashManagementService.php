@@ -6,9 +6,6 @@ use App\Modules\Finance\Models\BankAccount;
 use App\Modules\Finance\Models\CashBox;
 use App\Modules\Finance\Models\CashBoxEntry;
 use App\Modules\Finance\Models\CashCount;
-use App\Modules\POS\Models\CashShift;
-use App\Modules\POS\Models\POSShiftCashMovement;
-use App\Modules\POS\Services\CashShiftService;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -93,34 +90,14 @@ class CashManagementService
         });
     }
 
-    /** Terima tunai yang dikeluarkan dari laci POS (drop) ke peti besi. Tidak boleh melebihi jumlah drop syif. */
-    public function terimaDropSyif(CashBox $peti, CashShift $syif, float $amaun, ?int $userId): CashBoxEntry
+    /** Kiraan tunai fizikal ikut denominasi untuk peti tunai. */
+    public function kira(CashBox $peti, array $denominasi, ?string $nota, ?int $userId): CashCount
     {
-        $this->amaunPositif($amaun);
-
-        return DB::transaction(function () use ($peti, $syif, $amaun, $userId) {
-            $this->kunci($peti);
-            $drop = (float) POSShiftCashMovement::where('cash_shift_id', $syif->id)->where('type', POSShiftCashMovement::TYPE_DROP)->sum('amount');
-            $sudah = (float) CashBoxEntry::where('cash_shift_id', $syif->id)->where('type', 'in')->sum('amount');
-            if ($amaun > round(abs($drop) - $sudah, 2) + 0.004) {
-                throw new RuntimeException('Melebihi tunai yang di-drop dari syif ini (baki boleh terima RM'.number_format(max(0, abs($drop) - $sudah), 2).').');
-            }
-
-            return $this->entri($peti, 'in', $amaun, ['category' => 'Drop laci POS', 'description' => 'Syif #'.$syif->id, 'cash_shift_id' => $syif->id], $userId);
-        });
-    }
-
-    /** Kiraan tunai fizikal ikut denominasi untuk peti ATAU syif POS. */
-    public function kira(?CashBox $peti, ?CashShift $syif, array $denominasi, ?string $nota, ?int $userId): CashCount
-    {
-        if (($peti === null) === ($syif === null)) {
-            throw new RuntimeException('Pilih sama ada peti tunai atau syif POS.');
-        }
         $k = $this->kiraDenominasi($denominasi);
-        $jangka = $peti ? $peti->baki() : app(CashShiftService::class)->calculateExpectedCash($syif->load('cashMovements'));
+        $jangka = $peti->baki();
 
         return CashCount::create([
-            'cash_box_id' => $peti?->id, 'cash_shift_id' => $syif?->id, 'denominations' => $k['denominations'],
+            'cash_box_id' => $peti->id, 'cash_shift_id' => null, 'denominations' => $k['denominations'],
             'counted_total' => $k['total'], 'expected_total' => $jangka, 'variance' => round($k['total'] - $jangka, 2),
             'note' => $nota, 'counted_by' => $userId,
         ]);
@@ -150,7 +127,7 @@ class CashManagementService
     public function laraskanIkutKiraan(CashCount $kiraan, ?int $userId): CashBoxEntry
     {
         if (! $kiraan->cash_box_id) {
-            throw new RuntimeException('Varians syif POS ditutup melalui tutup syif, bukan pelarasan peti.');
+            throw new RuntimeException('Kiraan tanpa peti tunai tidak boleh dilaraskan di sini.');
         }
         $peti = CashBox::findOrFail($kiraan->cash_box_id);
 

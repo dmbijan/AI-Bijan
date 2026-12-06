@@ -20,9 +20,6 @@ Route::get('/reset-password/{token}', fn (string $token) => view('auth.reset-pas
     'email' => (string) request('email', ''),
 ]))->name('password.reset');
 
-// Menu meja QR untuk pelanggan (awam)
-Route::view('/meja/{token}', 'pos.menu-meja')->where('token', '[a-z0-9]{24}');
-
 Route::prefix('app')->group(function () {
     Route::get('/', [AppController::class, 'dashboard'])->name('app.dashboard');
     Route::get('/bpos', [BposController::class, 'hub'])->name('app.bpos');

@@ -97,27 +97,6 @@ class CashManagementTest extends TestCase
     }
 
     #[Test]
-    public function drop_laci_pos_ke_peti_besi_dihadkan_kepada_jumlah_drop_dan_kiraan_syif(): void
-    {
-        [, , $http] = $this->sedia();
-        $peti = $http->postJson('/api/v1/finance/cash-boxes', ['name' => 'Peti Besi', 'type' => 'safe'])->assertCreated()->json('data.id');
-        $reg = $http->postJson('/api/v1/pos/registers', ['name' => 'Kaunter 1'])->assertCreated();
-        $regId = $reg->json('id') ?? $reg->json('data.id');
-        $syif = $http->postJson('/api/v1/pos/shifts/open', ['register_id' => $regId, 'opening_cash' => 200])->assertCreated()->json('id');
-        $http->postJson("/api/v1/pos/shifts/{$syif}/cash", ['type' => 'drop', 'amount' => 150, 'reason' => 'Ke peti besi'])->assertSuccessful();
-
-        $http->postJson("/api/v1/finance/cash-boxes/{$peti}/receive-drop", ['cash_shift_id' => $syif, 'amount' => 100])->assertCreated();
-        $http->postJson("/api/v1/finance/cash-boxes/{$peti}/receive-drop", ['cash_shift_id' => $syif, 'amount' => 50.01])->assertStatus(422);
-        $http->postJson("/api/v1/finance/cash-boxes/{$peti}/receive-drop", ['cash_shift_id' => $syif, 'amount' => 50])->assertCreated();
-
-        // Laci: 200 float - 150 drop = 50 dijangka; dikira 1×RM50.
-        $k = $http->postJson('/api/v1/finance/cash-counts', ['cash_shift_id' => $syif, 'denominations' => ['50' => 1]])->assertCreated()->json('data');
-        $this->assertEquals(50.0, (float) $k['expected_total']);
-        $this->assertEquals(0.0, (float) $k['variance']);
-        $http->postJson("/api/v1/finance/cash-counts/{$k['id']}/adjust")->assertStatus(422);
-    }
-
-    #[Test]
     public function deposit_tunai_dipadankan_automatik_dalam_rekonsiliasi_bank(): void
     {
         [, , $http] = $this->sedia();

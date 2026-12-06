@@ -5,22 +5,22 @@ namespace App\Modules\AIAgents\Tools;
 use App\Models\Item;
 use App\Models\Warehouse;
 use App\Modules\Inventory\StockEngine;
-use App\Modules\POS\Models\POSRegister;
-use App\Modules\POS\Services\RegisterService;
-use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Ejen Penyediaan (Fasa 1.2): kedai siap berniaga dalam satu langkah.
- * Gudang outlet + kaunter (dipaut ke gudang) + produk daripada teks menu biasa + stok awal pilihan.
- * Idempoten secara praktikal: produk dengan nama sama tidak dicipta dua kali; kaunter/gudang guna semula jika wujud.
+ * Gudang outlet + produk daripada teks menu biasa + stok awal pilihan.
+ * Idempoten secara praktikal: produk dengan nama sama tidak dicipta dua kali; gudang guna semula jika wujud.
+ *
+ * T-247: kaunter POS AI Bijan dibuang (B-POS yang pegang kaunter), jadi alat ini
+ * tidak lagi mencipta POSRegister.
  */
 class PenyediaanKedai extends AgentTool
 {
     public function name(): string { return 'penyediaan.sediakan_kedai'; }
 
-    public function description(): string { return 'Sediakan kedai: gudang, kaunter dan produk daripada teks menu (satu baris = "Nama Harga [Stok]").'; }
+    public function description(): string { return 'Sediakan kedai: gudang dan produk daripada teks menu (satu baris = "Nama Harga [Stok]").'; }
 
     public function rules(): array
     {
@@ -71,12 +71,6 @@ class PenyediaanKedai extends AgentTool
             $wh = Warehouse::where('type', 'outlet')->orderBy('id')->first()
                 ?? Warehouse::create(['code' => 'KDI', 'name' => $p['nama_kedai'], 'type' => 'outlet']);
 
-            $reg = POSRegister::where('is_active', true)->orderBy('id')->first()
-                ?? app(RegisterService::class)->createRegister(['name' => 'Kaunter 1', 'location' => $p['nama_kedai']], (int) app(TenantContext::class)->id(), (int) auth()->id());
-            if (! $reg->warehouse_id) {
-                $reg->update(['warehouse_id' => $wh->id]);
-            }
-
             $dicipta = $sedia = 0;
             foreach ($produk as $i => $pr) {
                 $item = Item::where('name', $pr['nama'])->first();
@@ -95,7 +89,7 @@ class PenyediaanKedai extends AgentTool
                 $dicipta++;
             }
 
-            return ['gudang' => $wh->name, 'kaunter' => $reg->name, 'produk_dicipta' => $dicipta, 'produk_sedia_ada' => $sedia, 'dibaca' => count($produk)];
+            return ['gudang' => $wh->name, 'produk_dicipta' => $dicipta, 'produk_sedia_ada' => $sedia, 'dibaca' => count($produk)];
         });
     }
 

@@ -43,19 +43,6 @@ class TaxService
         return TaxSetting::firstOrCreate([], ['period_start_month' => 1]);
     }
 
-    /** Untuk kaunter POS: kod lalai tenant + kod aktif hari ini dengan kadarnya. */
-    public function kodPos(): array
-    {
-        $this->pastikanLalai();
-        $hari = now()->toDateString();
-        $kod = TaxCode::where('is_active', true)->where('effective_from', '<=', $hari)
-            ->where(fn ($q) => $q->whereNull('effective_to')->orWhere('effective_to', '>=', $hari))
-            ->orderBy('type')->orderBy('code')->get()
-            ->map(fn ($k) => ['code' => $k->code, 'name' => $k->name, 'type' => $k->type, 'rate' => (float) $k->rate])->values();
-
-        return ['default' => $this->tetapan()->default_tax_code, 'codes' => $kod];
-    }
-
     /** Kod yang berkuat kuasa pada tarikh tertentu. */
     public function kod(string $kod, ?string $tarikh = null): TaxCode
     {
@@ -112,19 +99,13 @@ class TaxService
     }
 
     /**
-     * Draf SST-02: nilai bercukai & cukai ikut kod, daripada jualan POS selesai dan invois dikeluarkan.
+     * Draf SST-02: nilai bercukai & cukai ikut kod, daripada invois dikeluarkan.
      * Baris tanpa kod tetapi ada cukai dilaporkan berasingan supaya pengguna betulkan dahulu.
      */
     public function drafSst02(string $dari, string $hingga): array
     {
         $tenant = app(TenantContext::class)->id();
         $this->pastikanLalai();
-
-        $pos = DB::table('pos_sale_items as i')->join('pos_sales as s', 's.id', '=', 'i.sale_id')
-            ->where('s.tenant_id', $tenant)->where('s.status', 'completed')
-            ->whereBetween('s.sale_date', [$dari, $hingga.' 23:59:59'])
-            ->selectRaw('i.tax_code as code, SUM(i.line_total - i.tax_amount) as taxable, SUM(i.tax_amount) as tax, COUNT(*) as n')
-            ->groupBy('i.tax_code')->get();
 
         $inv = DB::table('invoice_items as i')->join('invoices as v', 'v.id', '=', 'i.invoice_id')
             ->where('v.tenant_id', $tenant)->whereNotIn('v.status', ['draft', 'cancelled'])
@@ -135,24 +116,23 @@ class TaxService
         $kod = TaxCode::get()->keyBy('code');
         $baris = [];
         $tanpaKod = ['taxable' => 0.0, 'tax' => 0.0, 'lines' => 0];
-        foreach ([['pos', $pos], ['invoice', $inv]] as [$sumber, $rows]) {
-            foreach ($rows as $r) {
-                if (! $r->code) {
-                    if ((float) $r->tax > 0) {
-                        $tanpaKod['taxable'] += (float) $r->taxable;
-                        $tanpaKod['tax'] += (float) $r->tax;
-                        $tanpaKod['lines'] += (int) $r->n;
-                    }
-                    continue;
+        foreach ($inv as $r) {
+            if (! $r->code) {
+                if ((float) $r->tax > 0) {
+                    $tanpaKod['taxable'] += (float) $r->taxable;
+                    $tanpaKod['tax'] += (float) $r->tax;
+                    $tanpaKod['lines'] += (int) $r->n;
                 }
-                $b = &$baris[$r->code];
-                $b ??= ['code' => $r->code, 'name' => $kod[$r->code]->name ?? $r->code, 'type' => $kod[$r->code]->type ?? '?',
-                    'rate' => (float) ($kod[$r->code]->rate ?? 0), 'taxable' => 0.0, 'tax' => 0.0, 'pos_lines' => 0, 'invoice_lines' => 0];
-                $b['taxable'] += (float) $r->taxable;
-                $b['tax'] += (float) $r->tax;
-                $b[$sumber.'_lines'] += (int) $r->n;
-                unset($b);
+
+                continue;
             }
+            $b = &$baris[$r->code];
+            $b ??= ['code' => $r->code, 'name' => $kod[$r->code]->name ?? $r->code, 'type' => $kod[$r->code]->type ?? '?',
+                'rate' => (float) ($kod[$r->code]->rate ?? 0), 'taxable' => 0.0, 'tax' => 0.0, 'invoice_lines' => 0];
+            $b['taxable'] += (float) $r->taxable;
+            $b['tax'] += (float) $r->tax;
+            $b['invoice_lines'] += (int) $r->n;
+            unset($b);
         }
         $baris = array_values(array_map(fn ($b) => ['taxable' => round($b['taxable'], 2), 'tax' => round($b['tax'], 2)] + $b, $baris));
         usort($baris, fn ($a, $b) => [$a['type'], $b['rate']] <=> [$b['type'], $a['rate']]);

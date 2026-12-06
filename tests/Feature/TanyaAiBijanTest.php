@@ -7,7 +7,12 @@ use PHPUnit\Framework\Attributes\Test;
 use Tests\Support\AksesTenant;
 use Tests\TestCase;
 
-/** Fasa 1.7 — "Tanya AI Bijan": soalan BM dijawab daripada data sebenar melalui alat ejen. */
+/**
+ * Fasa 1.7 — "Tanya AI Bijan": soalan BM dijawab daripada data sebenar melalui alat ejen.
+ *
+ * T-247: soalan jualan/tutup kedai dikeluarkan bersama kaunter POS AI Bijan;
+ * B-POS yang pegang jualan. Tinggal stok, hutang dan carian pelanggan.
+ */
 class TanyaAiBijanTest extends TestCase
 {
     use AksesTenant, RefreshDatabase;
@@ -35,26 +40,20 @@ class TanyaAiBijanTest extends TestCase
     }
 
     #[Test]
-    public function jualan_hari_ini(): void
-    {
-        [, , $http] = $this->sedia();
-        $this->assertStringContainsString('Belum ada jualan', $this->tanya($http, 'Jualan hari ni?')->json('jawapan'));
-
-        $reg = \App\Modules\POS\Models\POSRegister::withoutGlobalScopes()->value('id');
-        $http->postJson('/api/v1/pos/sales/checkout', ['register_id' => $reg, 'items' => [['product_name' => 'Tulip', 'quantity' => 1, 'unit_price' => 38]],
-            'tenders' => [['method' => 'cash', 'amount' => 38]]])->assertCreated();
-
-        $this->assertStringContainsString('RM 38.00 daripada 1 transaksi', $this->tanya($http, 'berapa jualan hari ni')->json('jawapan'));
-    }
-
-    #[Test]
-    public function stok_dan_hutang_dan_tutup_kedai(): void
+    public function stok_dan_hutang(): void
     {
         [, , $http] = $this->sedia();
 
         $this->assertStringContainsString('Ros (baki 0)', $this->tanya($http, 'stok apa nak habis?')->json('jawapan'));
         $this->assertStringContainsString('Tiada invois lewat bayar', $this->tanya($http, 'siapa belum bayar?')->json('jawapan'));
-        $this->assertStringContainsString('*Tutup kedai', $this->tanya($http, 'laporan tutup kedai')->json('jawapan'));
+    }
+
+    #[Test]
+    public function carian_pelanggan_dijawab(): void
+    {
+        [, , $http] = $this->sedia();
+
+        $this->assertStringContainsString('Tiada pelanggan sepadan', $this->tanya($http, 'cari pelanggan Ali')->json('jawapan'));
     }
 
     #[Test]

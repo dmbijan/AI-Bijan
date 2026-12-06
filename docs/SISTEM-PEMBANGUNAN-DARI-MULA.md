@@ -1546,15 +1546,12 @@ plan tiada modul (tiada 403 mengejut). `bolehUrus()` fallback ke `.view` jika
 `pelanggan` (crm) · `invois` (invoicing) · `produk` (inventory) ·
 `projek-perkhidmatan` (projects) · `kandungan` (marketing) · `idea-bisnes` (brainhub)
 
-## 15.5 POS UI (3 resource)
+## 15.5 POS UI
 
-| Resource | Laluan | Mod |
-|---|---|---|
-| `PosSaleResource` | `/admin/pos-jualan` | Baca sahaja (jualan melalui `SaleService`) |
-| `PosRegisterResource` | `/admin/pos-kaunter` | CRUD penuh (konfigurasi) |
-| `CashShiftResource` | `/admin/pos-syif` | Baca sahaja (syif melalui `CashShiftService`) |
-
-⚠️ `pos_registers.code` + `created_by` NOT NULL → jana dalam `mutateFormDataBeforeCreate()`.
+T-247 (7 Dis 2026): modul POS AI Bijan (`app/Modules/POS`) dan UI Filament-nya
+(`PosSaleResource`, `PosRegisterResource`, `CashShiftResource`) sudah dibuang — B-POS
+ialah produk POS penuh dan ada menu meja sendiri. Tiada resource POS baharu perlu dibina
+di sini; kaunter, syif dan jualan diurus di B-POS.
 
 ---
 

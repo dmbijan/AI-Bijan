@@ -75,19 +75,6 @@ class DataScope
         return $u === null ? null : $this->memo('wh', fn () => DB::table('warehouses')->where('tenant_id', $this->ctx()->id())->whereIn('org_unit_id', $u ?: [0])->pluck('id')->all());
     }
 
-    /** Kaunter: ikut unit kaunter, atau ikut unit gudangnya jika kaunter belum ditautkan. */
-    public function registers(): ?array
-    {
-        $u = $this->units();
-        if ($u === null) {
-            return null;
-        }
-
-        return $this->memo('reg', fn () => DB::table('pos_registers')->where('tenant_id', $this->ctx()->id())
-            ->where(fn ($q) => $q->whereIn('org_unit_id', $u ?: [0])->orWhere(fn ($q) => $q->whereNull('org_unit_id')->whereIn('warehouse_id', $this->warehouses() ?: [0])))
-            ->pluck('id')->all());
-    }
-
     /** Pekerja dalam unit yang kelihatan, sentiasa termasuk rekod pekerja sendiri. Skop "own" = diri sendiri sahaja. */
     public function employees(): ?array
     {
@@ -106,7 +93,6 @@ class DataScope
         return match ($kind) {
             'units', 'units_shared' => $this->units(),
             'warehouses' => $this->warehouses(),
-            'registers' => $this->registers(),
             'employees' => $this->employees(),
         };
     }

@@ -32,6 +32,9 @@ sebenar memerlukan 800–1,500 baris. Yang ada ialah **rangka**, bukan produk.
 > ✅ **26 Okt:** POS kini mempunyai **3 resource Filament** (`/admin/pos-jualan`,
 > `/admin/pos-kaunter`, `/admin/pos-syif`) yang berfungsi untuk baca + konfigurasi.
 > Juruwang sebenar masih memerlukan UI transaksi domain khusus.
+>
+> 🔁 **7 Dis 2026 (T-247):** keputusan telah diambil — POS AI Bijan dibuang sepenuhnya.
+> **B-POS** ialah produk POS, jadi AI Bijan tidak lagi membina kaunter sendiri.
 
 ---
 

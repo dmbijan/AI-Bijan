@@ -81,7 +81,7 @@
 {{-- ── Peti tunai (FIN-018) ── --}}
 <section data-panel="tunai" hidden>
     <div class="row-between mb-4" style="flex-wrap:wrap;gap:8px">
-        <p class="text-sm text-muted" style="margin:0">Petty cash, peti besi dan deposit ke bank. Laci kaunter POS diurus di skrin POS.</p>
+        <p class="text-sm text-muted" style="margin:0">Petty cash, peti besi dan deposit ke bank. Laci kaunter diurus di B-POS.</p>
         <button class="btn btn-sm" onclick="tambahPeti()">+ Peti tunai</button>
     </div>
     <div class="grid grid-3" id="cBoxes"></div>
@@ -95,7 +95,7 @@
             <div class="field" style="margin:0"><label class="label" for="sDate">Tempoh yang mengandungi tarikh</label><input class="input" type="date" id="sDate" onchange="loadSst()"></div>
             <div class="field" style="margin:0"><label class="label" for="sReg">No. pendaftaran SST</label><input class="input mono" id="sReg" placeholder="cth. W10-1808-32000001"></div>
             <div class="field" style="margin:0"><label class="label" for="sMula">Bulan mula kitaran</label><select class="select" id="sMula"></select></div>
-            <div class="field" style="margin:0"><label class="label" for="sLalai">Kod SST lalai di POS</label><select class="select" id="sLalai"></select></div>
+            <div class="field" style="margin:0"><label class="label" for="sLalai">Kod SST lalai (invois &amp; B-POS)</label><select class="select" id="sLalai"></select></div>
             <button class="btn btn-sm" onclick="simpanTetapanSst(this)">Simpan tetapan</button>
         </div>
     </div>
@@ -412,7 +412,7 @@ async function loadSst() {
         App.$('#sReg').value = tetapanSst.sst_registration_no ?? '';
         App.$('#sMula').innerHTML = BULAN.map((b, i) => `<option value="${i + 1}" ${Number(tetapanSst.period_start_month || 1) === i + 1 ? 'selected' : ''}>${b}</option>`).join('');
         const kodAktif = [...new Map((c?.data ?? []).filter(k => k.is_active).map(k => [k.code, k])).values()];
-        App.$('#sLalai').innerHTML = '<option value="">Tiada (POS tidak kenakan SST)</option>' + kodAktif.map(k => `<option value="${E(k.code)}" ${k.code === tetapanSst.default_tax_code ? 'selected' : ''}>${E(k.code)} · ${E(k.name)}</option>`).join('');
+        App.$('#sLalai').innerHTML = '<option value="">Tiada (cukai tidak ditetapkan)</option>' + kodAktif.map(k => `<option value="${E(k.code)}" ${k.code === tetapanSst.default_tax_code ? 'selected' : ''}>${E(k.code)} · ${E(k.name)}</option>`).join('');
         App.$('#sCodes').innerHTML = (c?.data ?? []).map(k => `<tr><td class="mono">${E(k.code)}</td><td class="text-sm">${E(k.name)}</td><td class="table-num">${Number(k.rate)}%</td><td class="text-xs">${tarikh(k.effective_from)}${k.effective_to ? ' – ' + tarikh(k.effective_to) : ''}</td></tr>`).join('');
     }
     const r = await cuba(() => App.api.get('/api/v1/finance/reports/sst-02?date=' + App.$('#sDate').value));
@@ -424,7 +424,7 @@ async function loadSst() {
     App.$('#sJumlah').textContent = RM(d.total_tax_payable);
     App.$('#sDue').textContent = 'hantar & bayar sebelum ' + tarikh(d.period.due);
     App.$('#sWarn').innerHTML = d.warnings.map(w => `<div class="alert alert-warning mb-4 text-sm">${E(w)}</div>`).join('');
-    App.$('#sLines').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td class="mono">${E(l.code)}</td><td class="text-sm">${E(l.name)}<div class="text-xs text-muted">${l.pos_lines} baris POS · ${l.invoice_lines} baris invois</div></td><td class="table-num">${l.rate}%</td><td class="table-num">${RM(l.taxable)}</td><td class="table-num">${RM(l.tax)}</td></tr>`).join('')
+    App.$('#sLines').innerHTML = d.lines.length ? d.lines.map(l => `<tr><td class="mono">${E(l.code)}</td><td class="text-sm">${E(l.name)}<div class="text-xs text-muted">${l.invoice_lines} baris invois</div></td><td class="table-num">${l.rate}%</td><td class="table-num">${RM(l.taxable)}</td><td class="table-num">${RM(l.tax)}</td></tr>`).join('')
         : kosong(5, 'Tiada jualan berkod cukai dalam tempoh ini.');
 }
 async function simpanTetapanSst(btn) {
