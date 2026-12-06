@@ -105,8 +105,9 @@ class SocialBridgeService
     /**
      * Siarkan catatan sekarang ke semua sasaran.
      *
-     * ⚠️ Penyebaran sebenar memerlukan token OAuth platform. Tanpa token
-     * sah, sasaran ditanda `failed` dengan sebab jelas — tidak berpura-pura.
+     * ⚠️ Penyebaran sebenar memerlukan penyambung API + token OAuth platform.
+     * Tanpa itu, sasaran ditanda `failed` dengan sebab jelas — tidak berpura-pura
+     * (T-248: sebelum ini ditanda `published` tanpa panggilan API).
      *
      * @return array{berjaya: int, gagal: int, butiran: array<int, array<string, mixed>>}
      */
@@ -152,29 +153,15 @@ class SocialBridgeService
                 continue;
             }
 
-            try {
-                $sasaran->update([
-                    'status' => SocialPostTarget::STATUS_PUBLISHED,
-                    'published_at' => now(),
-                    'attempts' => $sasaran->attempts + 1,
-                    'external_url' => null,
-                ]);
-                $akaun->update(['last_posted_at' => now()]);
-                $berjaya++;
-                $butiran[] = ['platform' => $sasaran->platform, 'status' => 'published'];
-            } catch (\Throwable $e) {
-                Log::warning('SocialBridge: siaran gagal', [
-                    'platform' => $sasaran->platform,
-                    'error' => $e->getMessage(),
-                ]);
-                $sasaran->update([
-                    'status' => SocialPostTarget::STATUS_FAILED,
-                    'attempts' => $sasaran->attempts + 1,
-                    'last_error' => $e->getMessage(),
-                ]);
-                $gagal++;
-                $butiran[] = ['platform' => $sasaran->platform, 'status' => 'failed'];
-            }
+            // T-248: tiada penyambung platform lagi — jangan tanda sebagai
+            // disiarkan. Pelanggan mesti nampak ia belum keluar.
+            $sasaran->update([
+                'status' => SocialPostTarget::STATUS_FAILED,
+                'attempts' => $sasaran->attempts + 1,
+                'last_error' => 'Penyambung siaran '.$sasaran->platform.' belum tersedia — catatan tidak disiarkan.',
+            ]);
+            $gagal++;
+            $butiran[] = ['platform' => $sasaran->platform, 'status' => 'failed', 'sebab' => 'penyambung belum tersedia'];
         }
 
         $catatan->update([

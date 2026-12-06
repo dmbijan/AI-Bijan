@@ -130,16 +130,26 @@ class ModulAiTenantIsolationTest extends TestCase
         [$ownerA, $tenantA] = $this->daftar('a6@ujian.test', 'Syarikat A6');
         [$ownerB, $tenantB] = $this->daftar('b6@ujian.test', 'Syarikat B6');
 
-        // Tenant B top-up
+        // Tenant B top-up (service, tiada route kredit percuma)
         $this->sebagai($ownerB, $tenantB);
-        $this->postJson('/api/v1/ai-gateway/wallet/top-up', ['amount' => 500])
-            ->assertOk();
+        app(\App\Modules\AIGateway\Services\WalletService::class)->topUp($tenantB->id, 500);
 
         // Tenant A tidak nampak
         $this->sebagai($ownerA, $tenantA);
         $this->getJson('/api/v1/ai-gateway/wallet')
             ->assertOk()
             ->assertJsonPath('data.balance', 0);
+    }
+
+    public function test_kredit_wallet_tidak_boleh_ditambah_tanpa_bayaran(): void
+    {
+        // T-248: top-up percuma dibuang; kredit hanya melalui bayaran CHIP.
+        $this->setUpAkses();
+        [$owner, $tenant] = $this->daftar('a6b@ujian.test', 'Syarikat A6B');
+
+        $this->sebagai($owner, $tenant);
+        $this->postJson('/api/v1/ai-gateway/wallet/top-up', ['amount' => 500])->assertNotFound();
+        $this->getJson('/api/v1/ai-gateway/wallet')->assertJsonPath('data.balance', 0);
     }
 
     public function test_usage_event_terasing(): void

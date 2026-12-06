@@ -93,11 +93,8 @@
             <div class="card-header">
                 <div><h2 class="card-title">Tambah Kredit</h2></div>
             </div>
-            <div class="field">
-                <label class="label" for="topUpAmount">Jumlah (RM)</label>
-                <input class="input" type="number" id="topUpAmount" value="500" min="1">
-            </div>
-            <button class="btn btn-primary btn-block" onclick="topUp()">Top-up</button>
+            <p class="text-sm">Kredit AI ditambah hanya selepas pembayaran disahkan.</p>
+            <a class="btn btn-primary btn-block mt-3" href="/app/admin-pakej">Beli pakej kredit</a>
             <div class="field-hint mt-3">Kredit top-up tamat tempoh selepas 30 hari.</div>
         </div>
 
@@ -239,17 +236,6 @@ async function sendChat() {
             App.toast(e.message, 'error');
         }
     });
-}
-
-async function topUp() {
-    const amount = Number(App.$('#topUpAmount').value);
-    if (!(amount > 0)) { App.toast('Jumlah tidak sah', 'error'); return; }
-
-    try {
-        await App.api.post('/api/v1/ai-gateway/wallet/top-up', { amount, description: 'Top-up melalui papan pemuka' });
-        App.toast(`Kredit ditambah: ${App.rupiah(amount)}`, 'success');
-        loadWallet(); loadLedger();
-    } catch (e) { App.toast(e.message, 'error'); }
 }
 
 loadAll();

@@ -111,32 +111,16 @@ class AIGatewayController extends Controller
         ]);
     }
 
+    /**
+     * T-248: kredit AI hanya ditambah selepas bayaran disahkan (CHIP).
+     * Tiada lagi top-up percuma daripada klien.
+     */
     public function topUp(Request $request): JsonResponse
     {
-        $request->validate([
-            'amount' => 'required|numeric|min:1',
-            'reference' => 'nullable|string',
-            'description' => 'nullable|string',
-        ]);
-
-        try {
-            $wallet = $this->wallet->topUp(
-                $this->tenantId(),
-                (float) $request->amount,
-                $request->only(['reference', 'description'])
-            );
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Kredit ditambah.',
-                'data' => [
-                    'balance' => (float) $wallet->balance,
-                    'effective_balance' => $wallet->effectiveBalance(),
-                ],
-            ]);
-        } catch (\InvalidArgumentException $e) {
-            return response()->json(['success' => false, 'message' => $e->getMessage()], 422);
-        }
+        return response()->json([
+            'success' => false,
+            'message' => 'Kredit AI ditambah hanya selepas pembayaran disahkan. Beli pakej kredit melalui Bil.',
+        ], 403);
     }
 
     // ===== Admin — Model Catalog =====

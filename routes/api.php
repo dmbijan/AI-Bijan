@@ -1195,7 +1195,6 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/wallet', [AGCtrl::class, 'getWallet']);
             Route::get('/wallet/ledger', [AGCtrl::class, 'walletLedger']);
             Route::get('/usage/summary', [AGCtrl::class, 'usageSummary']);
-            Route::post('/wallet/top-up', [AGCtrl::class, 'topUp']);
         });
         // Admin (admin)
         Route::prefix('ai-gateway/admin')->middleware('perm:ai_gateway.admin')->group(function () {
