@@ -48,6 +48,7 @@ class AppController extends Controller
             'link'            => 'link',
             'marketing'       => 'marketing',
             'social'          => 'social',
+            'kandungan'       => 'kandungan',
             'site'            => 'site',
             'inventory'       => 'inventory',
             'cogs'            => 'cogs',

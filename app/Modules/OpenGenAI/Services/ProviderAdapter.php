@@ -324,8 +324,10 @@ class ProviderAdapter
         ], $headerTambahan);
 
         // Bearer digunakan sebagai fallback; provider tertentu guna header sendiri.
+        // `kunciBerkesan()` jatuh balik kepada kunci platform untuk Replicate
+        // apabila provider tenant tiada kunci sendiri.
         if (! isset($header['x-api-key']) && ! isset($header['Authorization'])) {
-            $header['Authorization'] = 'Bearer '.$provider->kunciApi();
+            $header['Authorization'] = 'Bearer '.$provider->kunciBerkesan();
         }
 
         $timeout = (int) config('open_gen_ai.timeout_seconds', 120);
@@ -344,7 +346,7 @@ class ProviderAdapter
     protected function parameterUrl(GenAiProvider $provider): array
     {
         if ($provider->kind === GenAiProvider::KIND_GEMINI) {
-            $kunci = $provider->kunciApi();
+            $kunci = $provider->kunciBerkesan();
 
             if ($kunci !== '') {
                 return ['key' => $kunci];

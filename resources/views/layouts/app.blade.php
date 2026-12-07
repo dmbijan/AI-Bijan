@@ -73,6 +73,7 @@
                     'Pemasaran' => [
                         ['Social Accounts', '/app/social', '⇢'],
                         ['Kempen', '/app/marketing', '◈'],
+                        ['Content Studio', '/app/kandungan', '✎'],
                         ['Kempen Blast', '/app/blast', '⚡'],
                         ['B-Site', '/app/site', '▩'],
                     ],

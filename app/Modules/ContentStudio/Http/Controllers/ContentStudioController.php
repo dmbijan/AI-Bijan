@@ -255,6 +255,33 @@ class ContentStudioController extends Controller
         ]);
     }
 
+    /**
+     * Jana imej AI untuk satu kandungan.
+     */
+    public function janaImej(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'format' => ['nullable', 'string', 'in:ig_post,story,fb_link'],
+        ]);
+
+        $hasil = $this->studio->janaImej(
+            $this->tenantId(),
+            $id,
+            $validated['format'] ?? 'ig_post'
+        );
+
+        if (empty($hasil['success'])) {
+            $mesej = $hasil['error'] ?? 'Image generation failed.';
+
+            return response()->json([
+                'success' => false,
+                'message' => $mesej,
+            ], $mesej === 'Content piece not found.' ? 404 : 422);
+        }
+
+        return response()->json(['success' => true, 'data' => $hasil]);
+    }
+
     // ---------------------------------------------------------------
     // Komen
     // ---------------------------------------------------------------
