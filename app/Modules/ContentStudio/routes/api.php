@@ -26,6 +26,7 @@ Route::get('/pieces', [ContentStudioController::class, 'index'])->middleware('pe
 Route::post('/pieces', [ContentStudioController::class, 'simpan'])->middleware('perm:content.manage');
 Route::post('/generate', [ContentStudioController::class, 'jana'])->middleware('perm:content.execute');
 Route::post('/pieces/{id}/schedule', [ContentStudioController::class, 'jadual'])->middleware('perm:content.manage');
+Route::post('/pieces/{id}/image', [ContentStudioController::class, 'janaImej'])->middleware('perm:content.execute');
 Route::get('/pieces/{id}/preview', [ContentStudioController::class, 'preview'])->middleware('perm:content.view');
 Route::post('/publish', [ContentStudioController::class, 'terbitkan'])->middleware('perm:content.execute');
 

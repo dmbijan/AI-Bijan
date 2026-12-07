@@ -46,6 +46,7 @@ class AppController extends Controller
             'affiliate'       => 'affiliate',
             'link'            => 'link',
             'marketing'       => 'marketing',
+            'kandungan'       => 'kandungan',
             'site'            => 'site',
             'inventory'       => 'inventory',
             'cogs'            => 'cogs',

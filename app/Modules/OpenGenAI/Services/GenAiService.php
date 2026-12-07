@@ -93,6 +93,14 @@ class GenAiService
             return $this->gagalWithoutJob('Prompt tidak boleh kosong.');
         }
 
+        // Had imej bulanan — semak SEBELUM provider dipilih supaya tiada
+        // job dicipta dan tiada panggilan HTTP berlaku apabila had tercapai.
+        if ($kemahiran === GenAiJob::KEMAHRIRAN_IMAGE && $this->hadImejTercapai($tenantId)) {
+            $had = (int) config('open_gen_ai.image.monthly_cap', 200);
+
+            return $this->gagalWithoutJob("Monthly image limit reached ({$had} images).");
+        }
+
         $provider = $this->pilihProvider($kemahiran, $option);
 
         if (! $provider) {
@@ -131,7 +139,7 @@ class GenAiService
             'prompt_tokens' => $promptTokens,
             'completion_tokens' => $completionTokens,
             'total_tokens' => $promptTokens + $completionTokens,
-            'cost_rm' => $this->kirakanKos($promptTokens, $completionTokens, $kemahiran),
+            'cost_rm' => $this->kosJob($promptTokens, $completionTokens, $kemahiran),
             'duration_ms' => $durasi,
             'error_message' => $hasil['error'],
             'completed_at' => now(),
@@ -245,6 +253,40 @@ class GenAiService
         $buang = ['api_key', 'provider', 'user_id', 'correlation_id'];
 
         return array_diff_key($option, array_flip($buang));
+    }
+
+    /**
+     * Jumlah job imej tenant ini bagi bulan semasa (mengikut tenant_id).
+     */
+    protected function hadImejTercapai(int $tenantId): bool
+    {
+        $had = (int) config('open_gen_ai.image.monthly_cap', 200);
+
+        if ($had <= 0) {
+            return false;
+        }
+
+        // Tenant scope global mungkin sudah menapis — nyatakan tenant_id secara
+        // eksplisit supaya kiraan kekal betul walau dipanggil tanpa konteks.
+        $bilangan = GenAiJob::withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenantId)
+            ->where('capability', GenAiJob::KEMAHRIRAN_IMAGE)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->count();
+
+        return $bilangan >= $had;
+    }
+
+    /**
+     * Kos job dalam RM — imej guna kos rata, teks guna kadar token.
+     */
+    protected function kosJob(int $promptTokens, int $completionTokens, string $kemahiran): float
+    {
+        if ($kemahiran === GenAiJob::KEMAHRIRAN_IMAGE) {
+            return round((float) config('open_gen_ai.image.cost_rm', 0.05), 6);
+        }
+
+        return $this->kirakanKos($promptTokens, $completionTokens, $kemahiran);
     }
 
     /**
