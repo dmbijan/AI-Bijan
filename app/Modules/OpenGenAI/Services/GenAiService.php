@@ -175,10 +175,15 @@ class GenAiService
                 'error' => $hasil['error'],
             ]);
 
-            $provider->update([
-                'last_error' => $hasil['error'],
-                'last_checked_at' => now(),
-            ]);
+            // Provider platform (kunci dari config) bukan baris DB — jangan
+            // `update()` model yang belum wujud; ia akan INSERT dan menyimpan
+            // kunci platform dalam pangkalan data.
+            if ($provider->exists) {
+                $provider->update([
+                    'last_error' => $hasil['error'],
+                    'last_checked_at' => now(),
+                ]);
+            }
         }
 
         return [
