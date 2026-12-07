@@ -31,6 +31,7 @@ class AppController extends Controller
             'flows'           => 'flows',
             'ai'              => 'ai-chat',
             'ai-gateway'      => 'ai-gateway',
+            'studio'          => 'studio',
             'video-studio'    => 'video-studio',
             'pejabat'         => 'pejabat',
             'admin-pakej'     => 'admin-pakej',

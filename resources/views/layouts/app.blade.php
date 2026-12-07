@@ -42,6 +42,7 @@
                         ['Boardroom', '/app/boardroom', '◈'],
                         ['Pembantu Peribadi', '/app/personal-ai', '◇'],
                         ['Automasi Aliran', '/app/flows', '⇄'],
+                        ['Studio AI Bijan', '/app/studio', '✧'],
                         ['Ruang Kerja AI', '/app/ai', '✦'],
                         ['AI Gateway', '/app/ai-gateway', '⚡'],
                         ['Video Studio', '/app/video-studio', '▷'],
