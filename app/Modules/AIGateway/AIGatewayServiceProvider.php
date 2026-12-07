@@ -27,7 +27,8 @@ class AIGatewayServiceProvider extends ServiceProvider
             return new GatewayService(
                 $app->make(PiiRedactor::class),
                 $app->make(PromptGuard::class),
-                $app->make(WalletService::class)
+                $app->make(WalletService::class),
+                $app->make(\App\Modules\AIGateway\Services\BrainContextService::class)
             );
         });
     }
