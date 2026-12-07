@@ -17,7 +17,7 @@ use Tests\TestCase;
  * TeamAI — pagar tambahan (T-108, 28 Okt 2026).
  *
  * `TeamAiWorkspaceTest` meliputi penapisan/penyulitan sync. Fail ini meliputi
- * perkara yang didakwa dalam `docs/TEAM-AI-WORKSPACE.md` tetapi belum diuji:
+ * perkara yang didakwa dalam dokumen TEAM-AI-WORKSPACE (dipadam 2026-12-07) tetapi belum diuji:
  * token disulitkan & tidak dipulangkan, padam cascade, idempotensi sync, dan
  * had 50 fail / 64 KB / 1 MB yang MESTI gagal sebelum menulis separuh.
  */

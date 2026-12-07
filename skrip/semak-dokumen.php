@@ -6,7 +6,7 @@
  * Guna: php skrip/semak-dokumen.php
  *
  * Membaca kod SEBENAR lalu membandingkan dengan angka yang didakwa dalam
- * `docs/KATALOG-MODUL-AI-BIJAN.md`. Melaporkan percanggahan.
+ * `docs/AUDIT-BASELINE.md` (satu-satunya dokumen angka). Melaporkan percanggahan.
  *
  * Prinsip: dokumen yang mendakwa lebih daripada kod adalah lebih berbahaya
  * daripada tiada dokumen.
@@ -67,12 +67,10 @@ $controller = $kira('Http/Controllers');
 
 // ── 2. Baca dakwaan dari katalog + dokumen sistem ────────────────────────
 
-$katalog = __DIR__ . '/../docs/KATALOG-MODUL-AI-BIJAN.md';
-$sistem = __DIR__ . '/../docs/SISTEM-AI-BIJAN.md';
 $baseline = __DIR__ . '/../docs/AUDIT-BASELINE.md';
 $dakwaan = [];
 
-foreach ([$katalog, $sistem, $baseline] as $failDok) {
+foreach ([$baseline] as $failDok) {
     if (! is_file($failDok)) {
         continue;
     }

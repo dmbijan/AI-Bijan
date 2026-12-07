@@ -39,6 +39,10 @@ foreach (['docs', 'skrip', '.github', 'tests', 'app'] as $dir) {
             continue;
         }
 
+        if ($file->getFilename() === basename(__FILE__)) {
+            continue; // contoh pautan dalam docstring skrip ini sendiri
+        }
+
         $c = file_get_contents($file->getPathname());
 
         // Pautan markdown: [teks](fail.md)
@@ -78,11 +82,7 @@ if ($fail === []) {
 echo "\n=== NAMA FAIL LAMA ===\n";
 
 $lama = [
-    'AI-BIJAN-MASTER-BLUEPRINT.md' => 'BLUEPRINT-INDUK.md',
-    'AI-BIJAN-MASTER-BLUEPRINT-v8.3' => 'BLUEPRINT-INDUK.md',
-    'AI-BIJAN-MASTER-BLUEPRINT-v8.2' => 'BLUEPRINT-INDUK.md',
-    'AI-BIJAN-MASTER-BLUEPRINT-v8' => 'BLUEPRINT-INDUK.md',
-    'Master-Blueprint.md' => 'BLUEPRINT-INDUK.md',
+    'MULTI-ARCHITECTURE-v1.0' => 'MASTER-ARCHITECTURE-v1.0.md',
 ];
 
 $jumpa = [];

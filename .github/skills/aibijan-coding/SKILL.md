@@ -29,7 +29,7 @@ Panduan kerja untuk `c:\ai-bijan\AI-Bijan\ai-bijan-saas`. Ikut arahan ini **dahu
 | Trait isolasi | `App\Models\Concerns\BelongsToTenant` |
 | UI admin | **Filament 3.3.53** di `/admin` — **66 resource**, 6 widget |
 
-> **Sahkan angka:** `php skrip/semak-dokumen.php` · Dokumen sistem: `docs/SISTEM-AI-BIJAN.md`
+> **Sahkan angka:** `php skrip/jana-baseline.php --semak` · Sumber: `docs/AUDIT-BASELINE.md`
 
 ## 7 Peraturan Wajib
 
@@ -110,8 +110,8 @@ Rujuk [prosedur penuh](./references/module-procedure.md) untuk templat setiap la
 **Arah produk yang sah = [`docs/MASTER-ARCHITECTURE-v1.0.md`](../../../docs/MASTER-ARCHITECTURE-v1.0.md)**
 (owner-approved 2026-12-07). AI BIJAN is the AI-Native Business Growth Platform: one account,
 Business Brain, AI Gateway, AI wallet, MCP and an agentic platform. It is **not** an ERP and
-POS is being retired (§21 Phase 7). Every earlier blueprint is archived under
-`docs/archive/blueprint-lama/` and must not be followed.
+POS is being retired (§21 Phase 7). Every earlier blueprint was deleted on 2026-12-07 and must
+not be followed.
 
 **Setup hari ini:** monolith Laravel dengan modul dalam `app/Modules/`. Sasaran ialah
 domain-oriented microservices (§4, §21) — modul ialah sempadan domain sementara; jangan
@@ -119,8 +119,8 @@ sentuh jadual modul lain terus.
 
 Sebelum cadang ciri: semak
 [`docs/architecture/STATUS-vs-MASTER-v1.0.md`](../../../docs/architecture/STATUS-vs-MASTER-v1.0.md)
-untuk status sebenar setiap keupayaan (Planned / Implemented / Tested / Verified), dan
-[product-strategy.md](./references/product-strategy.md) untuk konteks pasar.
+untuk status sebenar setiap keupayaan (Planned / Implemented / Tested / Verified), dan §25
+master document untuk peraturan kerja.
 
 **Jangan tandakan ✅ untuk ciri yang belum dikodkan.** Rujuk status sebenar dalam
 `STATUS-vs-MASTER-v1.0.md`.
@@ -147,8 +147,6 @@ Rujuk [senarai penuh pepijat](./references/gotchas.md) — semua ini pernah berl
 | [module-procedure.md](./references/module-procedure.md) | Templat migration, model, servis, controller, route, ujian |
 | [gotchas.md](./references/gotchas.md) | Pepijat sebenar dengan punca dan pembaikan |
 | [security-rules.md](./references/security-rules.md) | Isolasi tenant, biometrik, AI safety, audit |
-| [product-strategy.md](./references/product-strategy.md) | Keutamaan produk, kesilapan mesti dielak, metrik |
-| [competitive-advantage.md](./references/competitive-advantage.md) | 9 kelebihan, skor pesaing, 15 idea, harga disahkan |
 
 ## Semakan Sebelum Selesai
 

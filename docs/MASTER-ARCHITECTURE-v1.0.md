@@ -15,7 +15,8 @@
 | **Languages** | Bahasa Melayu and English |
 
 > This document replaces **all** previous master blueprints in this repository
-> (v2.x, v3.0, v4.x, v8.x, `BLUEPRINT-INDUK`, `SISTEM-PEMBANGUNAN-DARI-MULA`).
+> (v2.x, v3.0, v4.x, v8.x, `BLUEPRINT-INDUK`, `SISTEM-PEMBANGUNAN-DARI-MULA`; all deleted
+> from the repository on 2026-12-07).
 > Where the code and this document disagree, the code is the truth about what
 > exists today and this document is the truth about what must be built. Every
 > claim in this repository about the AI BIJAN product must follow this file.

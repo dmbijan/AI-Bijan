@@ -25,15 +25,20 @@ microservices, one account / Business Brain / AI Gateway / wallet / MCP / agenti
   describing the product as an ERP or POS.
 - `docs/AGENTS.md` and `docs/CLAUDE.md` instructions now point AI coding agents at the master
   document instead of the old blueprint.
-- 26 superseded strategy documents moved to
-  `docs/archive/blueprint-lama/superseded-2026-12-07/` (content kept, links repointed):
-  BLUEPRINT-INDUK, BLUEPRINT-SISTEM-LENGKAP, SISTEM-AI-BIJAN, SISTEM-PEMBANGUNAN-DARI-MULA,
-  KATALOG-MODUL-AI-BIJAN, SENARAI-MODUL, AI-BIJAN-AUDIT-INDUK-LENGKAP, CADANGAN-IMPAK-TINGGI,
-  BUSINESS-GROWTH-ENGINE, MODUL-AI-INTEGRASI, MODEL-HASIL-TOKEN, TODO, NIRVANA-AI-BIJAN,
-  BACA-SAYA, ANALISIS-KOMPETITIF, AUDIT-PESAING-LANJUTAN, PETA-PESAING-34-MODUL,
-  competitive-analysis-report, ai-bijan-vs-world-comparison, shopify-hubspot-enhancement-strategy,
-  RESELLER-KOMISEN-BERULANG, REVERSE-ENGINEERING-200-APPS-50-OSS, KAJIAN-FINDS-PROSPECT-BLAST-CLOSE,
-  PROSPEK-BLAST-CLOSE, PELAN-VIRTUAL-OFFICE, TEAM-AI-WORKSPACE.
+- 26 superseded strategy documents were first archived under
+  `docs/archive/blueprint-lama/superseded-2026-12-07/`, then **deleted** on 2026-12-07 by the
+  owner's instruction (git history keeps them): BLUEPRINT-INDUK, BLUEPRINT-SISTEM-LENGKAP,
+  SISTEM-AI-BIJAN, SISTEM-PEMBANGUNAN-DARI-MULA, KATALOG-MODUL-AI-BIJAN, SENARAI-MODUL,
+  AI-BIJAN-AUDIT-INDUK-LENGKAP, CADANGAN-IMPAK-TINGGI, BUSINESS-GROWTH-ENGINE, MODUL-AI-INTEGRASI,
+  MODEL-HASIL-TOKEN, TODO, NIRVANA-AI-BIJAN, BACA-SAYA, ANALISIS-KOMPETITIF, AUDIT-PESAING-LANJUTAN,
+  PETA-PESAING-34-MODUL, competitive-analysis-report, ai-bijan-vs-world-comparison,
+  shopify-hubspot-enhancement-strategy, RESELLER-KOMISEN-BERULANG,
+  REVERSE-ENGINEERING-200-APPS-50-OSS, KAJIAN-FINDS-PROSPECT-BLAST-CLOSE, PROSPEK-BLAST-CLOSE,
+  PELAN-VIRTUAL-OFFICE, TEAM-AI-WORKSPACE. The whole `docs/archive/` tree (93 files: the older
+  v2.x–v8.x blueprints and the B-POS-era feature notes) was deleted in the same commit, together
+  with docs for modules that do not exist (INTEGRASI-4-LAMAN-WEB, INTEGRASI-VOYNANN,
+  OPENBOT-INTEGRATION), the documentation audit (AUDIT-DOKUMEN), the Command Center mockups and
+  patches, and the dead scripts `sisip_bab82.php` and `susun-repo.php`.
 
 ### Kept
 
@@ -340,6 +345,6 @@ produk POS yang lengkap dan sudah ada menu meja QR sendiri.
 
 ## Versi lebih lama
 
-Blueprint v2.x–v8.x berada di [`archive/blueprint-lama/`](archive/blueprint-lama/)
-(`ARCHIVED / NOT AUTHORITATIVE`). Dokumentasi B-POS yang tersalah letak berada
-di [`archive/features/`](archive/features/).
+Blueprint v2.x–v8.x dan nota ciri B-POS telah dipadam pada 2026-12-07. Kandungannya masih
+boleh dilihat melalui sejarah git (`git log -- docs/archive`). Hanya
+[`MASTER-ARCHITECTURE-v1.0.md`](MASTER-ARCHITECTURE-v1.0.md) sahaja yang menjadi rujukan.

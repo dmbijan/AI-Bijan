@@ -23,8 +23,8 @@ Agent Marketplace) all share the customer's business context, credits and permis
 
 The single strategy and architecture source is
 **[docs/MASTER-ARCHITECTURE-v1.0.md](docs/MASTER-ARCHITECTURE-v1.0.md)** (owner-approved
-2026-12-07). It replaced every earlier blueprint; those are archived under
-`docs/archive/blueprint-lama/` and must not be followed.
+2026-12-07). It replaced every earlier blueprint. The owner had those deleted from the repository on
+2026-12-07; `docs/CHANGELOG.md` records what was removed.
 
 ## Status: `DEVELOPMENT`
 
