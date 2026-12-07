@@ -207,11 +207,11 @@ return [
     'model_routing' => [
         'reasoning' => ['asai/gpt-6-astra', 'asai/claude-opus-5'],
         'coding' => ['asai/deepseek-v4-pro'],
-        'creative' => ['asai/muse-wonder-1-0'],
-        'quick_response' => ['asai/glm-5-3-flash'],
+        'creative' => ['asai/muse-wonder-1.0'],
+        'quick_response' => ['asai/glm-5.3-flash'],
         'long_context' => ['asai/kimi-k3'],
-        'multilingual' => ['asai/qwen-3-8-max'],
-        'real_time' => ['asai/grok-4-7'],
+        'multilingual' => ['asai/qwen3.8-max'],
+        'real_time' => ['asai/grok-4.7'],
         'balanced' => ['asai/minimax-m3'],
     ],
 

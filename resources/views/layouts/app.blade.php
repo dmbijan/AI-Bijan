@@ -42,6 +42,7 @@
                         ['Boardroom', '/app/boardroom', '◈'],
                         ['Pembantu Peribadi', '/app/personal-ai', '◇'],
                         ['Automasi Aliran', '/app/flows', '⇄'],
+                        ['Ruang Kerja AI', '/app/ai', '✦'],
                         ['AI Gateway', '/app/ai-gateway', '⚡'],
                     ],
                     'B-POS' => [

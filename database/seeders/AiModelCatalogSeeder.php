@@ -6,152 +6,119 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Seeder katalog model AI (BAB 21.2)
+ * Seeder katalog model AI — kadar sebenar asAI (serverasai.com).
  *
- * Mengisi ai_model_catalog dengan model serveras.click.
+ * Sumber (disahkan 07/12/2026):
+ * - Kadar model: https://serverasai.com/v1/models — "Rates = credits per token (input, cache, output)".
+ * - Harga kredit: pakej RM100 = 2,250,000,000 kredit → RM4.4444e-8 per kredit asAI.
+ *
+ * `provider_cost_*` disimpan dalam RM per token, dibulatkan KE ATAS ke 8 tempat perpuluhan
+ * (lajur decimal(12,8)) supaya kos tidak pernah terkurang.
+ * Harga runcit = kos × 12 (AiPricingSetting::default_multiplier), dikira oleh AiModel::retailRates().
+ *
  * Jalankan: php artisan db:seed --class=AiModelCatalogSeeder
- *
- * NOTA: Model ID dan harga adalah TARGET. Sahkan dengan dokumentasi
- * serveras.click semasa sebelum production.
  */
 class AiModelCatalogSeeder extends Seeder
 {
+    /** RM per kredit asAI — pakej RM100, kadar terbaik. */
+    public const RM_PER_ASAI_CREDIT = 0.00000004444444;
+
+    /**
+     * id = provider_model_id sebenar; rates = kredit asAI per token (input, cache, output).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function modelRates(): array
+    {
+        return [
+            ['id' => 'asai/gpt-6-astra', 'name' => 'GPT-6 Astra', 'tier' => 'standard', 'context' => 128000,
+                'rates' => [30.0, 7.5, 150.0], 'capabilities' => ['text', 'code', 'reasoning']],
+            ['id' => 'asai/claude-opus-4.8', 'name' => 'Claude Opus 4.8', 'tier' => 'premium', 'context' => 200000,
+                'rates' => [15.0, 3.75, 75.0], 'capabilities' => ['text', 'code', 'reasoning']],
+            ['id' => 'asai/claude-opus-5', 'name' => 'Claude Opus 5', 'tier' => 'premium', 'context' => 200000,
+                'rates' => [15.0, 3.75, 75.0], 'capabilities' => ['text', 'code', 'reasoning']],
+            ['id' => 'asai/claude-opus-5.5', 'name' => 'Claude Opus 5.5', 'tier' => 'ultra', 'context' => 400000,
+                'rates' => [15.0, 3.75, 75.0], 'capabilities' => ['text', 'code', 'reasoning']],
+            ['id' => 'asai/kimi-k3', 'name' => 'Kimi K3', 'tier' => 'ultra', 'context' => 200000,
+                'rates' => [9.0, 2.25, 45.0], 'capabilities' => ['text', 'long_context']],
+            ['id' => 'asai/qwen3.8-max', 'name' => 'Qwen 3.8 Max', 'tier' => 'standard', 'context' => 128000,
+                'rates' => [6.0, 1.5, 30.0], 'capabilities' => ['text', 'multilingual']],
+            ['id' => 'asai/deepseek-v4-pro', 'name' => 'DeepSeek V4 Pro', 'tier' => 'standard', 'context' => 128000,
+                'rates' => [5.0, 1.25, 25.0], 'capabilities' => ['text', 'code']],
+            ['id' => 'asai/glm-5.3-flash', 'name' => 'GLM 5.3 Flash', 'tier' => 'flash', 'context' => 32000,
+                'rates' => [2.8, 0.7, 14.0], 'capabilities' => ['text']],
+            ['id' => 'asai/minimax-m3', 'name' => 'MiniMax M3', 'tier' => 'flash', 'context' => 64000,
+                'rates' => [2.1, 0.525, 10.5], 'capabilities' => ['text']],
+            ['id' => 'asai/grok-4.7', 'name' => 'Grok 4.7', 'tier' => 'standard', 'context' => 128000,
+                'rates' => [6.0, 1.5, 30.0], 'capabilities' => ['text', 'realtime']],
+            ['id' => 'asai/muse-wonder-1.0', 'name' => 'Muse Wonder 1.0', 'tier' => 'standard', 'context' => 64000,
+                'rates' => [10.0, 2.5, 50.0], 'capabilities' => ['text', 'creative']],
+        ];
+    }
+
+    /** Kos pembekal RM/token, dibulatkan ke atas ke 8 tempat perpuluhan. */
+    public static function providerCost(float $asaiCreditsPerToken): float
+    {
+        $rm = $asaiCreditsPerToken * self::RM_PER_ASAI_CREDIT;
+
+        return ceil($rm * 1e8) / 1e8;
+    }
+
     public function run(): void
     {
-        if (!DB::getSchemaBuilder()->hasTable('ai_model_catalog')) {
+        if (! DB::getSchemaBuilder()->hasTable('ai_model_catalog')) {
             $this->command?->error('Jadual ai_model_catalog tidak wujud. Jalankan migrate dahulu.');
+
             return;
         }
 
-        $models = [
-            [
-                'provider_model_id' => 'asai/gpt-6-astra',
-                'display_name' => 'GPT-6 Astra',
-                'tier' => 'standard',
-                'capabilities' => ['text', 'code', 'reasoning'],
-                'max_context' => 128000,
-                'input_rate' => 0.00015,
-                'output_rate' => 0.00015,
-            ],
-            [
-                'provider_model_id' => 'asai/claude-opus-4-8',
-                'display_name' => 'Claude Opus 4.8',
-                'tier' => 'premium',
-                'capabilities' => ['text', 'code', 'reasoning'],
-                'max_context' => 200000,
-                'input_rate' => 0.0002,
-                'output_rate' => 0.0002,
-            ],
-            [
-                'provider_model_id' => 'asai/claude-opus-5',
-                'display_name' => 'Claude Opus 5',
-                'tier' => 'premium',
-                'capabilities' => ['text', 'code', 'reasoning'],
-                'max_context' => 200000,
-                'input_rate' => 0.0002,
-                'output_rate' => 0.0002,
-            ],
-            [
-                'provider_model_id' => 'asai/claude-opus-5-5',
-                'display_name' => 'Claude Opus 5.5',
-                'tier' => 'ultra',
-                'capabilities' => ['text', 'code', 'reasoning'],
-                'max_context' => 400000,
-                'input_rate' => 0.00025,
-                'output_rate' => 0.00025,
-            ],
-            [
-                'provider_model_id' => 'asai/kimi-k3',
-                'display_name' => 'Kimi K3',
-                'tier' => 'ultra',
-                'capabilities' => ['text', 'long_context'],
-                'max_context' => 200000,
-                'input_rate' => 0.00025,
-                'output_rate' => 0.00025,
-            ],
-            [
-                'provider_model_id' => 'asai/qwen-3-8-max',
-                'display_name' => 'Qwen 3.8 Max',
-                'tier' => 'standard',
-                'capabilities' => ['text', 'multilingual'],
-                'max_context' => 128000,
-                'input_rate' => 0.00015,
-                'output_rate' => 0.00015,
-            ],
-            [
-                'provider_model_id' => 'asai/deepseek-v4-pro',
-                'display_name' => 'DeepSeek V4 Pro',
-                'tier' => 'standard',
-                'capabilities' => ['text', 'code'],
-                'max_context' => 128000,
-                'input_rate' => 0.00015,
-                'output_rate' => 0.00015,
-            ],
-            [
-                'provider_model_id' => 'asai/glm-5-3-flash',
-                'display_name' => 'GLM 5.3 Flash',
-                'tier' => 'flash',
-                'capabilities' => ['text'],
-                'max_context' => 32000,
-                'input_rate' => 0.0001,
-                'output_rate' => 0.0001,
-            ],
-            [
-                'provider_model_id' => 'asai/minimax-m3',
-                'display_name' => 'MiniMax M3',
-                'tier' => 'flash',
-                'capabilities' => ['text'],
-                'max_context' => 64000,
-                'input_rate' => 0.0001,
-                'output_rate' => 0.0001,
-            ],
-            [
-                'provider_model_id' => 'asai/grok-4-7',
-                'display_name' => 'Grok 4.7',
-                'tier' => 'standard',
-                'capabilities' => ['text', 'realtime'],
-                'max_context' => 128000,
-                'input_rate' => 0.00015,
-                'output_rate' => 0.00015,
-            ],
-            [
-                'provider_model_id' => 'asai/muse-wonder-1-0',
-                'display_name' => 'Muse Wonder 1.0',
-                'tier' => 'standard',
-                'capabilities' => ['text', 'creative'],
-                'max_context' => 64000,
-                'input_rate' => 0.00015,
-                'output_rate' => 0.00015,
-            ],
-        ];
+        $hasCost = DB::getSchemaBuilder()->hasColumn('ai_model_catalog', 'provider_cost_input');
 
         $now = now();
         $count = 0;
 
-        foreach ($models as $model) {
+        foreach (self::modelRates() as $model) {
+            [$in, $cache, $out] = $model['rates'];
+
+            $kos = self::providerCost($in);
+            $kosOut = self::providerCost($out);
+
+            $row = [
+                'display_name' => $model['name'],
+                'tier' => $model['tier'],
+                'capabilities' => json_encode($model['capabilities']),
+                'max_context' => $model['context'],
+                'input_rate' => round($kos * 12, 8),
+                'output_rate' => round($kosOut * 12, 8),
+                'is_active' => true,
+                'availability_status' => 'available',
+                'last_verified' => now()->toDateString(),
+                'updated_at' => $now,
+            ];
+
+            if ($hasCost) {
+                $row['provider_cost_input'] = $kos;
+                $row['provider_cost_output'] = $kosOut;
+                $row['provider_cost_cached'] = self::providerCost($cache);
+            }
+
+            $exists = DB::table('ai_model_catalog')
+                ->where('provider_slug', 'serveras')
+                ->where('provider_model_id', $model['id'])
+                ->exists();
+
+            if (! $exists) {
+                $row['created_at'] = $now;
+            }
+
             DB::table('ai_model_catalog')->updateOrInsert(
-                [
-                    'provider_slug' => 'serveras',
-                    'provider_model_id' => $model['provider_model_id'],
-                ],
-                [
-                    'display_name' => $model['display_name'],
-                    'tier' => $model['tier'],
-                    'capabilities' => json_encode($model['capabilities']),
-                    'max_context' => $model['max_context'],
-                    'input_rate' => $model['input_rate'],
-                    'output_rate' => $model['output_rate'],
-                    'is_active' => true,
-                    'availability_status' => 'available',
-                    'last_verified' => now()->toDateString(),
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ]
+                ['provider_slug' => 'serveras', 'provider_model_id' => $model['id']],
+                $row
             );
             $count++;
         }
 
-        $this->command?->info("{$count} model AI dimasukkan ke katalog.");
-        $this->command?->warn('PENTING: Sahkan ID model & harga dengan serveras.click sebelum production.');
+        $this->command?->info("{$count} model AI dimasukkan/dikemas kini dengan kos pembekal asAI.");
+        $this->command?->info('Harga runcit = kos × 12 (AiPricingSetting::default_multiplier).');
     }
 }

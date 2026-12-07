@@ -29,6 +29,7 @@ class AppController extends Controller
             'boardroom'       => 'boardroom',
             'personal-ai'     => 'personal-ai',
             'flows'           => 'flows',
+            'ai'              => 'ai-chat',
             'ai-gateway'      => 'ai-gateway',
             'pejabat'         => 'pejabat',
             'admin-pakej'     => 'admin-pakej',
