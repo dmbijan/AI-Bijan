@@ -22,6 +22,8 @@ class RegisterPlanTest extends TestCase
     {
         parent::setUp();
         $this->withHeader('Referer', config('app.url'));
+        // Beri papan plan yang bersih walau seeder ujian lain sudah menulis ke DB memori.
+        Plan::query()->delete();
     }
 
     private function daftar(string $email, array $tambahan = [])

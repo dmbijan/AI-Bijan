@@ -20,6 +20,9 @@ class LandingPageTest extends TestCase
     {
         parent::setUp();
         RateLimiter::clear('auth');
+        // Suite penuh boleh meninggalkan plan dari seeder ujian lain dalam DB
+        // memori yang sama; laman mesti diuji terhadap jadual yang bersih.
+        Plan::query()->delete();
     }
 
     public function test_tetamu_nampak_laman_pemasaran(): void
