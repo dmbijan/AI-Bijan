@@ -4,6 +4,7 @@ use App\Http\Controllers\AppController;
 use App\Http\Controllers\BposController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\PublicSite\LandingController;
+use App\Http\Controllers\PublicSite\LegalController;
 use Illuminate\Support\Facades\Route;
 
 // T-248 §11: laman pemasaran awam AI BIJAN (rasmi di https://ai.bijan.my).
@@ -11,6 +12,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [LandingController::class, 'index'])
     ->middleware('throttle:120,1')
     ->name('landing');
+
+// T-248 §11: halaman perundangan awam yang dipautkan dari footer laman jualan.
+Route::get('/privasi', [LegalController::class, 'privasi'])->name('legal.privasi');
+Route::get('/terma', [LegalController::class, 'terma'])->name('legal.terma');
 
 // Observability (BAB 61) — tiada auth, tiada data sensitif
 Route::get('/health', [HealthController::class, 'health']);

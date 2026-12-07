@@ -24,8 +24,8 @@
 
         <div class="field">
             <label class="label" for="password">Kata Laluan</label>
-            <input class="input" type="password" id="password" required autocomplete="new-password" minlength="8">
-            <div class="field-hint">Minimum 8 aksara.</div>
+            <input class="input" type="password" id="password" required autocomplete="new-password" minlength="10">
+            <div class="field-hint">Minimum 10 aksara, ada huruf dan nombor.</div>
         </div>
 
         <div id="formError" class="alert alert-danger" hidden></div>
@@ -53,6 +53,11 @@ document.getElementById('registerForm').addEventListener('submit', async (e) => 
         email: document.getElementById('email').value.trim(),
         password: document.getElementById('password').value,
     };
+
+    // T-248 §11: CTA harga di laman awam (/register?plan=starter) memilih
+    // pakej semasa daftar. Pelayan tetap menapis: hanya plan awam yang aktif.
+    const plan = new URLSearchParams(location.search).get('plan');
+    if (plan) payload.plan = plan;
 
     try {
         await App.withLoading(btn, () => App.register(payload));

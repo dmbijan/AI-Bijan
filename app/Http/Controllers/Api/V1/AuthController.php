@@ -3,11 +3,15 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Plan;
+use App\Models\Tenant;
 use App\Models\TenantUser;
 use App\Models\User;
+use App\Services\AccessService;
 use App\Services\AuditLogger;
 use App\Services\TenantProvisioner;
 use App\Services\Totp;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,10 +29,21 @@ class AuthController extends Controller
         $d = $r->validate([
             'name' => 'required|string|max:120', 'email' => 'required|email:rfc|max:190|unique:users,email',
             'password' => ['required', Password::min(10)->letters()->numbers()], 'company' => 'required|string|max:120',
+            // T-248 §11: CTA harga di laman awam membawa ?plan=code. Hanya plan
+            // awam yang aktif diterima; yang lain jatuh ke percubaan lalai.
+            'plan' => 'nullable|string|max:40',
         ]);
-        $user = DB::transaction(function () use ($d, $prov) {
+        $planCode = null;
+        if (! empty($d['plan'])) {
+            $planCode = Plan::query()
+                ->where('code', $d['plan'])
+                ->where('is_active', true)
+                ->where('is_public', true)
+                ->value('code');
+        }
+        $user = DB::transaction(function () use ($d, $prov, $planCode) {
             $u = User::create(['name' => $d['name'], 'email' => strtolower($d['email']), 'password' => $d['password']]);
-            $prov->create($d['company'], $u);
+            $prov->create($d['company'], $u, $planCode);
 
             return $u;
         });
@@ -130,10 +145,10 @@ class AuthController extends Controller
         $m = TenantUser::withoutGlobalScope('tenant')->where('invite_token_hash', hash('sha256', $d['token']))->where('status', 'invited')->first();
         abort_unless($m && $m->invite_expires_at?->isFuture(), 404, 'Jemputan tidak sah atau tamat tempoh.');
         // OAM: jemputan tidak memakai seat; seat dikira bila diterima.
-        $tenant = \App\Models\Tenant::find($m->tenant_id);
-        app(\App\Support\Tenancy\TenantContext::class)->set($tenant);
-        abort_unless(app(\App\Services\AccessService::class)->seatAvailable($tenant->id), 409, 'Seat pengguna syarikat ini sudah penuh. Minta pentadbir tambah seat atau naik taraf pakej.');
-        app(\App\Support\Tenancy\TenantContext::class)->clear();
+        $tenant = Tenant::find($m->tenant_id);
+        app(TenantContext::class)->set($tenant);
+        abort_unless(app(AccessService::class)->seatAvailable($tenant->id), 409, 'Seat pengguna syarikat ini sudah penuh. Minta pentadbir tambah seat atau naik taraf pakej.');
+        app(TenantContext::class)->clear();
         $u = $m->user;
         if ($u->must_set_password) {
             abort_unless(! empty($d['password']) && ! empty($d['name']), 422, 'Isi nama dan kata laluan.');

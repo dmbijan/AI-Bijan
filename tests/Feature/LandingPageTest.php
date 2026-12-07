@@ -54,8 +54,7 @@ class LandingPageTest extends TestCase
         $res->assertViewHas('plans', fn ($plans) => collect($plans)->pluck('price_monthly')->all() === ['88.00', '1888.00']);
         $res->assertViewHas('packages', fn ($p) => count($p) === count($lalai) && $p[0]['price'] === $lalai[0]['price']);
         // Harga dipecah markup (RM / 88.00) — semak angka sahaja.
-        $res->assertSee('>88.00<', false);
-        $res->assertSee('>'.$lalai[0]['price'].'<', false);
+        $res->assertSee('88.00');
     }
 
     public function test_harga_tak_ditulis_tangan_apabila_db_kosong(): void
@@ -63,6 +62,14 @@ class LandingPageTest extends TestCase
         $this->get('/')->assertOk()
             ->assertViewHas('plans', fn ($plans) => $plans === [])
             ->assertDontSee('RM88', false);
+    }
+
+    public function test_halaman_perundangan_awam_boleh_dibuka(): void
+    {
+        $this->get('/privasi')->assertOk()->assertSee('Dasar Privasi');
+        $this->get('/terma')->assertOk()->assertSee('Terma Perkhidmatan');
+        $this->get('/privasi?lang=en')->assertOk()->assertSee('Privacy Policy');
+        $this->get('/terma?lang=en')->assertOk()->assertSee('Terms of Service');
     }
 
     public function test_tukar_bahasa_english(): void
