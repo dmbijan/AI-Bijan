@@ -149,4 +149,55 @@ class AiCreditPurchaseTest extends TestCase
         $this->assertSame(100.0, $wallet->available($tenant->id));
         $this->assertSame(100.0, (float) AiCreditWallet::forTenant($tenant->id)->fresh()->balance);
     }
+
+    /**
+     * Regresi T-248: webhook CHIP berjalan TANPA pengguna log masuk, jadi
+     * TenantContext kosong. Sebelum ini `AiCreditWallet` menolak cipta rekod
+     * ("Rekod tenant tidak boleh dicipta tanpa tenant aktif") dan pelanggan
+     * yang sudah bayar tidak menerima kredit. Dompet mesti kredit sendiri,
+     * bukan bergantung pada konteks permintaan.
+     */
+    public function test_webhook_bayar_tanpa_konteks_tenant_tetap_kredit_dompet(): void
+    {
+        [, $tenant] = $this->daftar('webhook@ujian.test', 'Syarikat Webhook');
+        $this->dalamTenant($tenant);
+
+        $svc = app(CreditPurchaseService::class);
+        $cas = $svc->ciptaInvois($tenant->id, 'starter-rm50', 'webhook@ujian.test')['charge'];
+
+        // Tiru webhook: tiada permintaan HTTP, tiada sesi, tiada tenant aktif.
+        app(\App\Support\Tenancy\TenantContext::class)->clear();
+        $this->assertFalse(app(\App\Support\Tenancy\TenantContext::class)->has());
+
+        $this->assertTrue($svc->kreditkanSelepasBayaran($cas->fresh()));
+
+        // Baki dibaca melalui scope tenant yang betul.
+        $this->dalamTenant($tenant);
+        $this->assertSame(5000.0, (float) AiCreditWallet::forTenant($tenant->id)->fresh()->balance);
+        $this->assertSame(1, DB::table('ai_wallet_ledger')
+            ->where('tenant_id', $tenant->id)->where('type', 'top_up')->count());
+    }
+
+    /** Konteks asal pengguna lain tidak boleh bocor ke dalam transaksi tenant tersebut. */
+    public function test_webhook_untuk_tenant_lain_tidak_bocor_ke_tenant_semasa(): void
+    {
+        [, $lain] = $this->daftar('lain@ujian.test', 'Syarikat Lain');
+        [, $sasaran] = $this->daftar('sasaran@ujian.test', 'Syarikat Sasaran');
+
+        $this->dalamTenant($sasaran);
+        $cas = app(CreditPurchaseService::class)
+            ->ciptaInvois($sasaran->id, 'starter-rm50', 'sasaran@ujian.test')['charge'];
+
+        // Permintaan sedang berjalan bagi pihak tenant LAIN.
+        $this->dalamTenant($lain);
+        app(CreditPurchaseService::class)->kreditkanSelepasBayaran($cas->fresh());
+
+        // Konteks asal dipulihkan selepas transaksi.
+        $this->assertSame($lain->id, app(\App\Support\Tenancy\TenantContext::class)->id());
+
+        // Kredit masuk tenant sasaran, bukan tenant semasa.
+        $this->assertSame(0.0, (float) AiCreditWallet::forTenant($lain->id)->fresh()?->balance);
+        $ledgerSasaran = DB::table('ai_wallet_ledger')->where('tenant_id', $sasaran->id)->where('type', 'top_up')->count();
+        $this->assertSame(1, $ledgerSasaran);
+    }
 }

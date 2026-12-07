@@ -34,6 +34,31 @@ class TenantContext
         $this->permissions = null;
     }
 
+    /**
+     * Jalankan kerja bagi pihak satu tenant tanpa memerlukan permintaan HTTP.
+     *
+     * Digunakan oleh webhook bayaran, cron dan pekerja baris gilir — di sana
+     * tiada pengguna log masuk, jadi TenantContext kosong dan model yang guna
+     * `BelongsToTenant` akan menolak penciptaan rekod (atau menapis semua baris).
+     * Keadaan asal dipulihkan selepas kerja selesai, termasuk jika ia membaling.
+     *
+     * @template T
+     * @param  callable():T  $kerja
+     * @return T
+     */
+    public function runAs(Tenant $tenant, callable $kerja): mixed
+    {
+        $asal = [$this->tenant, $this->membership, $this->permissions];
+
+        $this->set($tenant);
+
+        try {
+            return $kerja();
+        } finally {
+            [$this->tenant, $this->membership, $this->permissions] = $asal;
+        }
+    }
+
     public function has(): bool
     {
         return $this->tenant !== null;

@@ -2,22 +2,66 @@
 
 namespace App\Modules\AIGateway\Services;
 
+use App\Models\Tenant;
 use App\Modules\AIGateway\Models\AiCreditReservation;
 use App\Modules\AIGateway\Models\AiCreditWallet;
 use App\Modules\AIGateway\Models\AiUsageEvent;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
 
 /**
  * AI Credit Wallet Service (BAB 22)
+ *
+ * Semua method di sini menerima `$tenantId` secara eksplisit kerana ia dipanggil
+ * daripada tiga tempat: permintaan HTTP (konteks sudah ditetapkan middleware),
+ * webhook bayaran CHIP dan cron (konteks KOSONG). Tanpa penetapan konteks,
+ * model `BelongsToTenant` menolak cipta rekod dan menapis setiap bacaan ke
+ * tenant 0 — jadi dompet pelanggan tidak pernah dikreditkan.
+ *
+ * Dua lapisan (sengaja):
+ *  1. `AiCreditWallet::forTenant()` sendiri menetapkan konteks bila perlu, jadi
+ *     pemanggil terus model itu selamat.
+ *  2. `dalamTenant()` di sini membungkus keseluruhan transaksi kerana method
+ *     lain turut menyentuh model ber-skop tenant — `AiCreditReservation`
+ *     (reserve/settle/release) dan `AiUsageEvent` (usageSummary). Tanpa
+ *     bungkusan ini, `AiCreditReservation::create()` masih akan membaling dalam
+ *     webhook, dan `available()` akan mengira baki yang salah.
  */
 class WalletService
 {
+    /**
+     * Jalankan kerja dengan konteks tenant yang betul.
+     *
+     * Jika permintaan sudah berada dalam tenant yang sama, terus jalankan;
+     * jika konteks kosong (webhook/cron) atau tenant lain, tetapkan sementara.
+     * Tenant BUKAN diambil daripada sebarang input pelanggan — pemanggil mesti
+     * memberi `$tenantId` daripada rekod pembayaran yang sudah disahkan.
+     *
+     * @template T
+     * @param  callable():T  $kerja
+     * @return T
+     */
+    private function dalamTenant(int $tenantId, callable $kerja): mixed
+    {
+        $ctx = app(TenantContext::class);
+        if ($ctx->has() && (int) $ctx->id() === $tenantId) {
+            return $kerja();
+        }
+
+        $tenant = Tenant::query()->find($tenantId);
+        if ($tenant === null) {
+            throw new \RuntimeException("Tenant {$tenantId} tidak wujud untuk transaksi dompet.");
+        }
+
+        return $ctx->runAs($tenant, $kerja);
+    }
+
     /**
      * Dapatkan wallet tenant
      */
     public function get(int $tenantId): AiCreditWallet
     {
-        return AiCreditWallet::forTenant($tenantId);
+        return $this->dalamTenant($tenantId, fn () => AiCreditWallet::forTenant($tenantId));
     }
 
     /**
@@ -29,7 +73,7 @@ class WalletService
             throw new \InvalidArgumentException('Jumlah top-up mesti positif.');
         }
 
-        return DB::transaction(function () use ($tenantId, $amount, $meta) {
+        return $this->dalamTenant($tenantId, fn () => DB::transaction(function () use ($tenantId, $amount, $meta) {
             $wallet = AiCreditWallet::forTenant($tenantId);
             $wallet->topUp($amount);
 
@@ -45,7 +89,7 @@ class WalletService
             ]);
 
             return $wallet->fresh();
-        });
+        }));
     }
 
     /**
@@ -53,7 +97,7 @@ class WalletService
      */
     public function deduct(int $tenantId, float $amount, string $description): AiCreditWallet
     {
-        return DB::transaction(function () use ($tenantId, $amount, $description) {
+        return $this->dalamTenant($tenantId, fn () => DB::transaction(function () use ($tenantId, $amount, $description) {
             $wallet = AiCreditWallet::forTenant($tenantId);
             $wallet->deduct($amount);
 
@@ -69,7 +113,7 @@ class WalletService
             ]);
 
             return $wallet->fresh();
-        });
+        }));
     }
 
     // ===== T-248: reserve-then-settle =====
@@ -80,13 +124,15 @@ class WalletService
      */
     public function available(int $tenantId): float
     {
-        $wallet = AiCreditWallet::forTenant($tenantId);
-        $held = (float) AiCreditReservation::query()
-            ->where('tenant_id', $tenantId)
-            ->aktif()
-            ->sum('amount');
+        return $this->dalamTenant($tenantId, function () use ($tenantId) {
+            $wallet = AiCreditWallet::forTenant($tenantId);
+            $held = (float) AiCreditReservation::query()
+                ->where('tenant_id', $tenantId)
+                ->aktif()
+                ->sum('amount');
 
-        return round($wallet->effectiveBalance() - $held, 2);
+            return round($wallet->effectiveBalance() - $held, 2);
+        });
     }
 
     /**
@@ -99,7 +145,7 @@ class WalletService
             return null;
         }
 
-        return DB::transaction(function () use ($tenantId, $amount, $description, $reference) {
+        return $this->dalamTenant($tenantId, fn () => DB::transaction(function () use ($tenantId, $amount, $description, $reference) {
             $tersedia = $this->available($tenantId);
             if ($tersedia + 0.0001 < $amount) {
                 return null;
@@ -112,7 +158,7 @@ class WalletService
                 'status' => AiCreditReservation::STATUS_HELD,
                 'description' => mb_substr($description, 0, 255),
             ]);
-        });
+        }));
     }
 
     /**
@@ -122,7 +168,7 @@ class WalletService
      */
     public function settle(AiCreditReservation $hold, float $actual, string $description = ''): AiCreditWallet
     {
-        return DB::transaction(function () use ($hold, $actual, $description) {
+        return $this->dalamTenant($hold->tenant_id, fn () => DB::transaction(function () use ($hold, $actual, $description) {
             $id = $hold->id;
             $hold = AiCreditReservation::query()->lockForUpdate()->find($id);
             if ($hold === null) {
@@ -155,7 +201,7 @@ class WalletService
             ]);
 
             return $wallet->fresh();
-        });
+        }));
     }
 
     /**
@@ -163,7 +209,7 @@ class WalletService
      */
     public function release(AiCreditReservation $hold, string $reason = ''): void
     {
-        DB::transaction(function () use ($hold, $reason) {
+        $this->dalamTenant($hold->tenant_id, fn () => DB::transaction(function () use ($hold, $reason) {
             $hold = AiCreditReservation::query()->lockForUpdate()->find($hold->id);
             if ($hold === null || $hold->status !== AiCreditReservation::STATUS_HELD) {
                 return;
@@ -173,7 +219,7 @@ class WalletService
                 'status' => AiCreditReservation::STATUS_RELEASED,
                 'description' => mb_substr(trim(($hold->description ?? '').' — dilepas: '.$reason), 0, 255),
             ]);
-        });
+        }));
     }
 
     /**
@@ -182,7 +228,7 @@ class WalletService
      */
     public function tarikBalik(int $tenantId, float $amount, string $description = ''): AiCreditWallet
     {
-        return DB::transaction(function () use ($tenantId, $amount, $description) {
+        return $this->dalamTenant($tenantId, fn () => DB::transaction(function () use ($tenantId, $amount, $description) {
             $wallet = AiCreditWallet::forTenant($tenantId);
             $baki = (float) $wallet->balance;
             $tarik = round(min($amount, max($baki, 0)), 2);
@@ -204,7 +250,7 @@ class WalletService
             ]);
 
             return $wallet->fresh();
-        });
+        }));
     }
 
     /**
@@ -212,10 +258,12 @@ class WalletService
      */
     public function resetMonthlyQuota(int $tenantId, float $quota): AiCreditWallet
     {
-        $wallet = AiCreditWallet::forTenant($tenantId);
-        $wallet->resetPeriod($quota);
+        return $this->dalamTenant($tenantId, function () use ($tenantId, $quota) {
+            $wallet = AiCreditWallet::forTenant($tenantId);
+            $wallet->resetPeriod($quota);
 
-        return $wallet->fresh();
+            return $wallet->fresh();
+        });
     }
 
     /**
@@ -239,6 +287,11 @@ class WalletService
      * Ringkasan penggunaan
      */
     public function usageSummary(int $tenantId, $from = null, $to = null): array
+    {
+        return $this->dalamTenant($tenantId, fn () => $this->usageSummaryDalamTenant($tenantId, $from, $to));
+    }
+
+    private function usageSummaryDalamTenant(int $tenantId, $from = null, $to = null): array
     {
         $from = $from ?? now()->startOfMonth();
         $to = $to ?? now();
