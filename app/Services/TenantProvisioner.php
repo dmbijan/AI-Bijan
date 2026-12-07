@@ -97,8 +97,21 @@ class TenantProvisioner
 
                     // T-248: kredit AI bulanan plan mesti masuk wallet sejak hari
                     // pertama, jika tidak halaman AI mati walaupun plan beri kredit.
-                    app(\App\Modules\AIGateway\Services\WalletService::class)
-                        ->syncPlanQuota($tenant->id, $plan->id, resetPeriod: true);
+                    $dompet = app(\App\Modules\AIGateway\Services\WalletService::class);
+                    $dompet->syncPlanQuota($tenant->id, $plan->id, resetPeriod: true);
+
+                    // T-243: plan percubaan memberi 0 kredit bulanan, jadi akaun
+                    // baharu tidak boleh mencuba AI sama sekali. Beri kredit
+                    // percubaan SEKALI (bukan bulanan) — direkod dalam ledger
+                    // dengan rujukan `TRIAL-GRANT` supaya kos boleh diaudit
+                    // dan jumlah boleh dilaras/kosongkan melalui config.
+                    $kreditPercubaan = (int) config('aibijan.trial_credits', 0);
+                    if ($kreditPercubaan > 0 && $plan?->code === 'percubaan') {
+                        $dompet->topUp($tenant->id, (float) $kreditPercubaan, [
+                            'reference' => 'TRIAL-GRANT',
+                            'description' => 'Kredit percubaan sekali beri ('.config('aibijan.trial_days', 14).' hari)',
+                        ]);
+                    }
                 }
                 $this->audit->log('tenant.created', $tenant, null, ['name' => $name, 'owner' => $owner->email]);
             } finally {

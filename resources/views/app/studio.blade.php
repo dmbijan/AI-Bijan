@@ -123,7 +123,7 @@
                     <a class="btn btn-sm st-block" href="/app/ai-gateway">Tambah kredit &amp; model</a>
                 </div>
             </div>
-            <div class="st-note">Setiap alat menyediakan <strong>hasil terus</strong> dan <strong>prompt sedia</strong>. Untuk sekarang, gunakan <a href="/app/ai">Ruang Kerja AI</a> bagi penjanaan teks.</div>
+            <div class="st-note">Setiap alat menghasilkan <strong>kerja siap</strong> (kapsyen, skrip, prompt) melalui AI — setiap jana guna kredit wallet. Penjana imej, video dan suara AI menyusul.</div>
         </aside>
     </div>
 </div>
@@ -241,7 +241,7 @@
             <aside class="st-side">
                 <div class="st-result">
                     <div class="st-resulthead"><h2>Hasil imej</h2><span class="badge badge-neutral">Belum dijana</span></div>
-                    <div class="st-empty"><span class="st-big">{!! $svg('imej') !!}</span><b>Belum ada imej lagi</b><span>Tulis idea, pilih preset, tekan "Jana Imej".</span></div>
+                    <div class="st-empty"><span class="st-big">{!! $svg('imej') !!}</span><b>Belum ada imej lagi</b><span>Tulis idea, pilih preset, tekan "Jana Imej" — awak dapat prompt imej siap pakai buat masa ini.</span></div>
                 </div>
                 <div class="st-cta"><button type="button" class="btn btn-primary" data-jana>Jana Imej</button></div>
             </aside>
@@ -622,9 +622,9 @@
     <!-- Galeri -->
     <section class="st-pane" id="p-galeri" hidden>
         <div class="st-gal">
-            <div class="st-gal-item"><div class="st-gal-frame">🧴</div><div class="st-gal-meta"><b>Hasil Studio</b><span>Akan muncul di sini selepas penjana disambung</span></div></div>
+            <div class="st-gal-item"><div class="st-gal-frame">🧴</div><div class="st-gal-meta"><b>Hasil Studio</b><span>Hasil setiap alat muncul dalam panel hasil alat itu</span></div></div>
         </div>
-        <div class="st-note st-note-ikon mt-2">{!! $svg('galeri') !!} <span>Galeri penuh akan dibina selepas penjana disambung. Buat masa ini, fail yang dimuat naik hanya dipratonton pada halaman ini — tidak disentuh pelayan.</span></div>
+        <div class="st-note st-note-ikon mt-2">{!! $svg('galeri') !!} <span>Hasil teks disimpan dalam pelayar awak sahaja buat masa ini. Fail yang dimuat naik dipratonton pada halaman ini dan tidak dihantar ke pelayan.</span></div>
     </section>
 </div>
 

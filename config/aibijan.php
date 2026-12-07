@@ -439,6 +439,17 @@ return [
     ],
 
     'trial_days' => 14,
+
+    /*
+    | Kredit AI sekali beri untuk tenant percubaan (T-243).
+    |
+    | Plan `percubaan` menjanjikan 0 kredit bulanan, jadi akaun baharu
+    | tersekat pada "Baki kredit AI tidak mencukupi" walaupun sebelum
+    | mencuba produk. Nilai ini ialah kos sekali (bukan bulanan): satu
+    | pemberian `top_up` dengan rujukan `TRIAL-GRANT`, direkod dalam
+    | ledger supaya boleh diaudit. Set 0 untuk mematikan.
+    */
+    'trial_credits' => (int) env('AIBIJAN_TRIAL_CREDITS', 0),
     'upload' => [
         'max_kb' => 10240,
         'mimes' => ['pdf', 'png', 'jpg', 'jpeg', 'webp', 'csv', 'xlsx', 'docx', 'txt'],

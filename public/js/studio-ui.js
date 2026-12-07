@@ -239,12 +239,304 @@ function sambungSembang() {
     });
 }
 
-// ---------- Butang "Jana" (fasa ini belum disambung ke penjana) ----------
-function sambungJana() {
-    document.querySelectorAll('[data-jana]').forEach((b) => {
-        b.addEventListener('click', () => {
-            window.App.toast('Penjana Studio belum disambung pada halaman ini — UI sahaja (T-253).', 'info');
+// ---------- Penjana Studio ----------
+// Setiap alat menghasilkan kerja siap dalam bentuk teks melalui AI Gateway
+// (kredit wallet). Imej/audio/video memerlukan provider media yang belum
+// disambungkan — alat itu memberi prompt sedia + nota yang jujur.
+const ALAT_JANA = {
+    kad: {
+        cap: 'Jana Kad Produk',
+        bina: (p) => [
+            'Awak penulis iklan affiliate Malaysia. Hasilkan pakej kad produk lengkap dalam Bahasa Melayu rojak yang santai dan jualan.',
+            'Bahan:',
+            p,
+            '',
+            'Hasilkan dengan format tepat ini:',
+            '1. TAJUK (maks 12 patah perkataan, ada angka/faedah)',
+            '2. 3 HOOK 0–3 saat (satu baris setiap satu)',
+            '3. KAPSYEN JUALAN (150–220 patah perkataan, pecah perenggan, ada CTA WhatsApp)',
+            '4. SKRIP VIDEO 30 SAAT (mengikut format yang diminta, ada arah visual dan dialog)',
+            '5. PROMPT IMEJ untuk 4 kad (satu baris setiap kad: subjek + latar + mood + nisbah yang diminta)',
+            '6. 12 TAGAR',
+        ].join('\n'),
+    },
+    imej: {
+        cap: 'Jana Imej',
+        bina: (p) => [
+            'Awak pakar prompt imej komersial. Tulis prompt imej yang sedia ditampal ke penjana imej AI (English prompt, Malaysian context).',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. SATU prompt penuh (subjek, latar, cahaya, lensa, gaya, mood) untuk setiap variasi yang diminta',
+            '2. SETIAP prompt diakhiri dengan "--ar" yang sesuai dengan nisbah yang dipilih',
+            '3. Nota negatif (3 baris): apa yang perlu dielak',
+            '4. Cadangan penapis warna/teks untuk poster susulan',
+        ].join('\n'),
+    },
+    poster: {
+        cap: 'Jana Poster',
+        bina: (p) => [
+            'Awak pereka poster promosi untuk peniaga kecil Malaysia. Hasilkan kandungan poster lengkap.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. HIERARKI TAJUK: tajuk utama, sub tajuk, badge harga, CTA — susun ikut kekuatan',
+            '2. TEKS PENUH poster (siap salin, dalam Bahasa Melayu)',
+            '3. ARAHAN REKA: 3 pilihan kombinasi warna (hex), tipografi (nama fon gaya), susun atur grid',
+            '4. PROMPT IMEJ latar/visual produk (English, sedia untuk penjana imej)',
+        ].join('\n'),
+    },
+    sheet: {
+        cap: 'Jana Sheet',
+        bina: (p) => [
+            'Awak penulis "character/product sheet" untuk produksi visual yang konsisten.',
+            'Bahan:', p, '',
+            'Hasilkan helaian rujukan:',
+            '1. Deskripsi teras (wajah/produk) 120 patah perkataan — ciri kekal, bukan yang berubah',
+            '2. 6 sudut pandangan (depan, 3/4 kiri, 3/4 kanan, sisi, belakang, close-up)',
+            '3. Pencahayaan dan mood yang konsisten',
+            '4. Prompt imej English untuk SETIAP sudut (sedia ditampal, guna "--ar 1:1")',
+            '5. 5 peraturan kekal konsisten (apa yang TIDAK boleh berubah)',
+        ].join('\n'),
+    },
+    story: {
+        cap: 'Jana Story',
+        bina: (p) => [
+            'Awak penulis skrip cerita pendek untuk TikTok/Reels Malaysia.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. LOGLINE (1 ayat)',
+            '2. Pecahan bab mengikut bilangan bab yang diminta: setiap bab ada MASA, VISUAL, DIALOG/VO, TEKS SKRIN, dan KLIFFHANGER kecil',
+            '3. Hook 3 saat pertama (3 pilihan)',
+            '4. CTA penutup (2 pilihan)',
+            '5. Kapsyen + 10 tagar',
+        ].join('\n'),
+    },
+    komik: {
+        cap: 'Jana Komik',
+        bina: (p) => [
+            'Awak penulis komik pendek Malaysia. Hasilkan komik ikut bilangan panel yang diminta.',
+            'Bahan:', p, '',
+            'Setiap panel mesti ada:',
+            '1. ARAHAN VISUAL (siapa, di mana, aksi)',
+            '2. DIALOG (nama watak: ayat)',
+            '3. BELON KAPSEN jika perlu',
+            '4. PROMPT IMEJ English untuk panel itu (sedia untuk penjana imej)',
+            'Akhiri dengan kapsyen muat naik + tagar.',
+        ].join('\n'),
+    },
+    storyboard: {
+        cap: 'Jana Storyboard',
+        bina: (p) => [
+            'Awak pengarah/pengurus produksi video iklan. Pecahkan skrip kepada papan cerita.',
+            'Bahan:', p, '',
+            'Hasilkan jadual babak penuh (guna format baris per babak):',
+            'BABAK # | MASA | SUDUT KAMERA | AKSI | DIALOG/VO | TEKS SKRIN | SFX/MUZIK',
+            'Kemudian: senarai lokasi, prop, dan 3 nota penggambaran.',
+        ].join('\n'),
+    },
+    dialog: {
+        cap: 'Jana Dialog',
+        bina: (p) => [
+            'Awak penulis dialog. Tulis dialog ringkas, hidup, sesuai untuk video pendek Malaysia.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. DIALOG penuh ikut arah yang diminta (setiap baris: NAMA: ayat)',
+            '2. ARAHAN AKSI dalam kurungan jika perlu',
+            '3. PROMPT VIDEO English (satu prompt, sedia untuk penjana video: subjek, aksi, kamera, mood)',
+            '4. Nota panjang: kira anggaran saat jika dibaca 2.5 patah perkataan/saat',
+        ].join('\n'),
+    },
+    stitch: {
+        cap: 'Cantum',
+        bina: (p) => [
+            'Awak editor video. Rancang cantuman klip dan peralihan.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. URUTAN KLIP (klip 1..N) dengan masa masuk/keluar',
+            '2. PERALIHAN yang betul bagi setiap sambungan',
+            '3. ARAHAN AUDIO: muzik latar (cari 3 cadangan gaya royalty-free), aras bunyi',
+            '4. Teks skrin yang perlu',
+            '5. Nota eksport: nisbah, bitrate, codec',
+        ].join('\n'),
+    },
+    master: {
+        cap: 'Eksport HD',
+        bina: (p) => [
+            'Awak QC akhir video untuk muat naik ke TikTok/Reels/WhatsApp Status.',
+            'Bahan:', p, '',
+            'Hasilkan senarai semak akhir + notakunci:',
+            '1. Nisbah & resolusi (dan jika ada isu)',
+            '2. Semakan audio & kapsyen',
+            '3. Hak cipta muzik/imej',
+            '4. Nama fail & kapsyen muat naik + tagar',
+            '5. Senarai 3 kesilapan biasa yang perlu diperiksa sebelum tayang',
+        ].join('\n'),
+    },
+    cinema: {
+        cap: 'Jana Drama',
+        bina: (p) => [
+            'Awak penulis drama bersiri pendek untuk TikTok. Watak mesti konsisten sepanjang siri.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. SINOPSIS 4 fasa (pengenalan, konflik, klimaks, peleraian)',
+            '2. PECAHAN BABAK ikut bilangan babak: watak yang muncul, lokasi, aksi, dialog, kliffhanger',
+            '3. SHEET WATAK ringkas (penampilan kekal) untuk setiap watak',
+            '4. PROMPT VIDEO English untuk babak pembuka (sedia untuk penjana video)',
+        ].join('\n'),
+    },
+    clone: {
+        cap: 'Analisis & Remix',
+        bina: (p) => [
+            'Awak penganalisis video viral. Berdasarkan penerangan video rujukan dan produk awak, hasilkan blueprint remix yang sah (tidak menciplak).',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. STRUKTUR VIDEO RUJUKAN (0-3s hook, 3-10s demo, 10-20s bukti, 20-30s CTA)',
+            '2. APA YANG BOLEH DICONTOH (format, tempo) dan APA YANG TIDAK (imej/hak cipta)',
+            '3. SKRIP REMIX penuh untuk produk awak',
+            '4. PROMPT VIDEO English untuk enjin sasaran yang dipilih',
+            '5. 3 variasi hook',
+        ].join('\n'),
+    },
+    voiceover: {
+        cap: 'Jana Suara',
+        bina: (p) => [
+            'Awak penulis skrip suara (voiceover). Hasilkan skrip sedia rakam.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. SKRIP SIAP BACA, ikut bahasa, pembicara dan laju yang dipilih — tandakan [penghentian] pada tempat sesuai',
+            '2. Nota sebutan untuk perkataan yang senang tersalah',
+            '3. Cadangan gaya bacaan (tenang/ceria/yakin) dan aras tenaga',
+            '4. Anggaran tempoh (2.5 perkataan/saat)',
+            '5. Nota: penjana suara AI menyusul — buat masa ini, skrip ini sedia untuk rakaman atau enjin suara luar.',
+        ].join('\n'),
+    },
+    muzik: {
+        cap: 'Jana Lirik',
+        bina: (p) => [
+            'Awak penulis lirik. Hasilkan lirik penuh dan prompt gaya muzik.',
+            'Bahan:', p, '',
+            'Hasilkan:',
+            '1. LIRIK PENUH dengan label [Verse 1], [Chorus], [Bridge] — ikut genre, bahasa dan tempo',
+            '2. PROMPT STYLE sedia tampal ke Suno AI (English, 60–100 aksara): genre, mood, instrumentasi, tempo',
+            '3. 3 pilihan tajuk',
+            '4. Nota: lirik mesti asli; jangan tiru lirik lagu sedia ada.',
+        ].join('\n'),
+    },
+    galeri: {
+        cap: 'Muat Semula',
+        bina: null,
+    },
+};
+
+/** Kumpul nilai input dalam pane semasa jadi teks ringkas untuk model. */
+function kumpulBahan(pane) {
+    const baris = [];
+    qsa(pane, 'input[id], select[id], textarea[id]').forEach((f) => {
+        let v = '';
+        if (f.tagName === 'SELECT') v = f.options[f.selectedIndex] ? f.options[f.selectedIndex].text : '';
+        else v = f.value;
+        v = String(v || '').trim();
+        if (!v) return;
+        if (f.type === 'file' || f.type === 'range' || f.type === 'number') return;
+        if (f.id && f.id.indexOf('-c') >= 0) return;
+        const label = pane.querySelector('label[for="' + f.id + '"]');
+        const nama = label ? label.textContent.trim() : f.id;
+        baris.push('- ' + nama + ': ' + v);
+    });
+    qsa(pane, '[data-pilih]').forEach((g) => {
+        const aktif = g.querySelector('[aria-pressed="true"]');
+        if (aktif) {
+            const nama = g.previousElementSibling && g.previousElementSibling.querySelector('.label')
+                ? g.previousElementSibling.querySelector('.label').textContent.trim() : 'Pilihan';
+            baris.push('- ' + nama + ': ' + aktif.textContent.trim());
+        }
+    });
+    const fail = qsa(pane, 'input[type="file"]').reduce((n, i) => n + (i.files ? i.files.length : 0), 0);
+    if (fail) baris.push('- Fail bahan dimuat naik: ' + fail + ' fail (pratonton sahaja, tidak dihantar)');
+    return baris.join('\n');
+}
+
+function setBadge(hasil, teks) {
+    const b = hasil.querySelector('.badge');
+    if (b) { b.textContent = teks; b.className = 'badge badge-brand'; }
+}
+
+function tunjukHasil(hasil, teks) {
+    let kotak = hasil.querySelector('.st-teks');
+    if (!kotak) {
+        kotak = document.createElement('div');
+        kotak.className = 'st-teks';
+        hasil.append(kotak);
+    }
+    kotak.innerHTML = teksSelamat(teks);
+    const kosong = hasil.querySelector('.st-empty');
+    if (kosong) kosong.hidden = true;
+}
+
+async function janaAlat(btn) {
+    if (!window.App || !window.App.api) return;
+    const pane = btn.closest('.st-pane');
+    if (!pane) return;
+    const id = pane.id.replace(/^p-/, '');
+    const alat = ALAT_JANA[id];
+    if (!alat) return;
+
+    if (!alat.bina) {
+        window.App.toast('Kandungan galeri akan muncul selepas penjana lain digunakan.', 'info');
+        return;
+    }
+
+    const bahan = kumpulBahan(pane);
+    if (bahan.trim() === '') {
+        window.App.toast('Isi ruangan wajib dahulu, kemudian tekan "' + alat.cap + '".', 'error');
+        const fokus = pane.querySelector('textarea, input.input');
+        if (fokus) fokus.focus();
+        return;
+    }
+
+    const hasil = pane.querySelector('.st-result');
+    if (!hasil) return;
+
+    if (btn.dataset.busy === 'true') return;
+    btn.dataset.busy = 'true';
+    const teksAsal = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Menjana…';
+    setBadge(hasil, 'Menjana…');
+
+    try {
+        const res = await window.App.api.post(ChatPath, {
+            messages: [
+                { role: 'system', content: 'Awak pembantu produksi kandungan AI Bijan. Jawab terus dengan hasil siap, tiada mukadimah. Bahasa Melayu Malaysia rojak, kecuali prompt imej/video dalam English.' },
+                { role: 'user', content: alat.bina(bahan) },
+            ],
+            task_type: 'content_creator',
+            source_module: 'studio_ai',
+            max_output_tokens: 1600,
         });
+        const teks = String(res && res.content ? res.content : '').trim();
+        if (!teks) throw new Error('Model tidak memulangkan hasil.');
+        tunjukHasil(hasil, teks);
+        setBadge(hasil, 'Siap');
+        const kos = res && res.usage && res.usage.credits_charged;
+        window.App.toast('Siap.' + (kos ? ' ' + Number(kos).toLocaleString('en-MY') + ' kredit digunakan.' : ''), 'success');
+        sambungKredit();
+    } catch (err) {
+        const mesej = (err && err.data && (err.data.error || err.data.message)) || (err && err.message) || 'Penjanaan gagal.';
+        tunjukHasil(hasil, 'Ralat: ' + mesej);
+        setBadge(hasil, 'Ralat');
+        window.App.toast(mesej.length > 160 ? mesej.slice(0, 160) + '…' : mesej, 'error');
+    } finally {
+        btn.disabled = false;
+        btn.textContent = teksAsal;
+        delete btn.dataset.busy;
+    }
+}
+
+function sambungJana() {
+    document.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jana]');
+        if (!b) return;
+        janaAlat(b);
     });
 }
 
