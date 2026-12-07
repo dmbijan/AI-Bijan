@@ -119,8 +119,8 @@
                 </div>
                 <div class="card-body">
                     <div class="st-kredit-num" id="stKredit">—</div>
-                    <div class="st-bar" style="margin:8px 0 10px"><i id="stKreditBar" style="width:0%"></i></div>
-                    <a class="btn btn-sm" style="width:100%" href="/app/ai-gateway">Tambah kredit &amp; model</a>
+                    <div class="st-bar st-bar-kredit"><i id="stKreditBar"></i></div>
+                    <a class="btn btn-sm st-block" href="/app/ai-gateway">Tambah kredit &amp; model</a>
                 </div>
             </div>
             <div class="st-note">Setiap alat menyediakan <strong>hasil terus</strong> dan <strong>prompt sedia</strong>. Untuk sekarang, gunakan <a href="/app/ai">Ruang Kerja AI</a> bagi penjanaan teks.</div>
@@ -471,7 +471,7 @@
                             <div class="field"><label class="label">Watak {{ $w }}</label><input class="input" placeholder="Nama + umur + rupa"></div>
                         @endfor
                     </div>
-                    <div class="st-note mt-2">{!! $svg('info') !!} Guna <button type="button" class="btn btn-sm" data-alat="sheet">Sheet</button> untuk kekalkan wajah watak setiap babak.</div>
+                    <div class="st-note st-note-ikon mt-2">{!! $svg('info') !!} <span>Guna <button type="button" class="btn btn-sm" data-alat="sheet">Sheet</button> untuk kekalkan wajah watak setiap babak.</span></div>
                 </div>
                 <div class="st-sec">
                     <div class="st-sechead"><span class="st-num">2</span><span class="st-sectitle">Plot 4 fasa</span></div>
@@ -594,7 +594,7 @@
     <section class="st-pane" id="p-assistant" hidden>
         <div class="st-grid">
             <div class="st-form">
-                <div class="card" style="padding:12px">
+                <div class="card st-chat-card">
                     <div class="st-chat" id="stChat" aria-live="polite">
                         <div class="st-msg"><span class="st-av" aria-hidden="true">AI</span><div class="st-bub">
                             <p>Hai! Saya pembantu kandungan awak. Tanya idea, hook, skrip atau kapsyen jualan.</p><p class="text-muted">Setiap jawapan guna kredit wallet syarikat.</p>
@@ -628,5 +628,5 @@
     </section>
 </div>
 
-<script src="{{ asset('js/studio-ui.js') }}?v={{ @filemtime(public_path('js/studio-ui.js')) }}"></script>
+<script type="module" src="{{ asset('js/studio-ui.js') }}?v={{ @filemtime(public_path('js/studio-ui.js')) }}"></script>
 @endsection

@@ -7,6 +7,8 @@
 // Teks yang dipaparkan ditulis oleh kami sebagai atribut data-*, bukan HTML mentah.
 // Jawapan model masuk melalui App.escapeHtml + pemformatan selamat di bawah.
 
+import './studio-css.mjs';
+
 const ChatPath = '/api/v1/ai-gateway/chat';
 const PREF_KUNCI = 'aibijan-studio-chat';
 

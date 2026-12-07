@@ -9,9 +9,9 @@
 
 /* ---------- Kepala alat ---------- */
 .st-toolhead { display: flex; gap: 12px; align-items: flex-start; }
-.st-tile { flex: 0 0 auto; width: 44px; height: 44px; border-radius: var(--radius-lg); display: grid; place-items: center;
+.st-tile { flex: 0 0 auto; width: 44px; min-width: 44px; max-width: 44px; height: 44px; min-height: 44px; max-height: 44px; overflow: hidden; border-radius: var(--radius-lg); display: grid; place-items: center;
     background: var(--brand-subtle); border: 1px solid var(--border-strong); color: var(--brand); }
-.st-tile svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.st-tile svg { width: 22px; min-width: 22px; max-width: 22px; height: 22px; min-height: 22px; max-height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .st-toolhead h1 { margin: 0 0 3px; font-size: 1.35rem; letter-spacing: -.02em; }
 .st-toolhead p { margin: 0; color: var(--text-muted); font-size: var(--text-sm); max-width: 620px; }
 .st-crumbs { font-size: var(--text-xs); color: var(--text-subtle); display: flex; gap: 6px; flex-wrap: wrap; }
@@ -144,7 +144,7 @@
 .st-hero h1 { margin: 0 0 4px; font-size: 1.5rem; letter-spacing: -.03em; }
 .st-hero p { margin: 0; color: var(--text-muted); font-size: var(--text-md); max-width: 620px; }
 .st-search { position: relative; display: block !important; }
-.st-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; fill: none; stroke: var(--text-subtle); stroke-width: 2; }
+.st-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; min-width: 16px; max-width: 16px; height: 16px; min-height: 16px; max-height: 16px; fill: none; stroke: var(--text-subtle); stroke-width: 2; }
 .st-search .input { padding-left: 36px; }
 .st-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
 .st-chips button { flex: 0 0 auto; padding: 6px 13px; border-radius: var(--radius-full); border: 1px solid var(--border); background: var(--surface);
@@ -205,3 +205,17 @@
 @media (prefers-reduced-motion: reduce) {
     .st-empty .st-spin { animation-duration: 2.4s; }
 }
+
+/* ---------- Tambahan (T-253, dengan CMS papan pemuka) ---------- */
+.st-block { display: flex !important; width: 100%; }
+.st-bar-kredit { margin: 8px 0 10px; }
+.st-chat-card { padding: 12px; }
+.st-note.st-note-ikon { display: flex !important; gap: 8px; align-items: flex-start; line-height: 1.5; }
+.st-note.st-note-ikon > svg { flex: 0 0 auto; width: 16px !important; min-width: 16px !important; max-width: 16px !important;
+    height: 16px !important; min-height: 16px !important; max-height: 16px !important; margin-top: 2px;
+    fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.st-note.st-note-ikon > span { display: block; }
+.st-note.st-note-ikon .btn { display: inline-flex !important; vertical-align: baseline; }
+
+/* CMS papan pemuka: tukar kelas pada <html> supaya mudah dikenal pasti. */
+html.st-tema { scroll-behavior: auto; }
