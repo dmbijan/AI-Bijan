@@ -8,7 +8,7 @@
 >
 > ⚠️ **Belum sedia produksi penuh** tanpa: ujian staging, `sync-perm.php` pada DB
 > produksi, dan semakan `composer audit` (**mesti 0 advisori**).
-> Lihat `docs/SISTEM-AI-BIJAN.md` §6 untuk status jujur.
+> Lihat [`README.md`](../README.md#status-development) untuk status jujur.
 
 ## Keperluan hosting (sahkan dengan pembekal cPanel)
 - PHP **8.2+** (diuji pada **8.2.12**) dengan sambungan: pdo_mysql, mbstring, openssl, tokenizer, xml, ctype, json, bcmath, fileinfo, gd, zip, curl.

@@ -112,6 +112,60 @@ class AIGatewayController extends Controller
     }
 
     /**
+     * GET /api/v1/ai-gateway/brain — apa yang AI tahu tentang perniagaan ini.
+     *
+     * Pelanggan boleh lihat blok konteks sebenar yang dihantar ke model
+     * (tanpa kos pembekal dan tanpa data tenant lain).
+     */
+    public function brainPreview(Request $request): JsonResponse
+    {
+        $query = (string) $request->input('query', '');
+
+        $hasil = app(\App\Modules\AIGateway\Services\BrainContextService::class)
+            ->build($this->tenantId(), auth()->id(), $query);
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'has_context' => $hasil['block'] !== '',
+                'chars' => $hasil['chars'],
+                'tokens' => $hasil['tokens'],
+                'sources' => $hasil['sources'],
+                'block' => $hasil['block'],
+            ],
+        ]);
+    }
+
+    /**
+     * PUT /api/v1/ai-gateway/brain/profile — simpan profil perniagaan.
+     *
+     * Disimpan melalui AgentMemoryManager supaya format kekal satu sumber.
+     */
+    public function saveBrainProfile(Request $request): JsonResponse
+    {
+        $d = $request->validate([
+            'business_name' => 'nullable|string|max:200',
+            'industry_code' => 'nullable|string|max:80',
+            'business_model' => 'nullable|string|max:80',
+            'products' => 'nullable|array|max:50',
+            'products.*' => 'nullable|string|max:200',
+            'customers_summary' => 'nullable|array|max:20',
+            'org_structure' => 'nullable|array|max:50',
+            'custom_instructions' => 'nullable|string|max:3000',
+            'language_pref' => 'nullable|in:ms,en,zh,ta',
+            'tone_pref' => 'nullable|string|max:40',
+        ]);
+
+        app(\App\Modules\AIAgents\Services\AgentMemoryManager::class)
+            ->saveBusinessProfile($this->tenantId(), $d);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil perniagaan disimpan. AI akan menggunakannya pada panggilan seterusnya.',
+        ]);
+    }
+
+    /**
      * T-248: kredit AI hanya ditambah selepas bayaran disahkan (CHIP).
      * Tiada lagi top-up percuma daripada klien.
      */

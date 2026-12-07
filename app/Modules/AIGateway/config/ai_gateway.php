@@ -211,4 +211,32 @@ return [
         'chunk_overlap' => (int) env('AI_EMBEDDING_CHUNK_OVERLAP', 100),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Business Brain (T-251)
+    |--------------------------------------------------------------------------
+    |
+    | Konteks perniagaan dimasukkan ke setiap panggilan AI: profil, memori
+    | disahkan, petikan dokumen pengetahuan dan tabiat model. Bajet aksara
+    | menghadkan kos token — profil diberi keutamaan, kemudian memori,
+    | pengetahuan dan tabiat.
+    |
+    */
+
+    'brain' => [
+        'enabled' => env('AI_BRAIN_ENABLED', true),
+        'max_chars' => (int) env('AI_BRAIN_MAX_CHARS', 4000),
+        'profile_max_chars' => 1500,
+        'include_memory' => true,
+        'memory_limit' => 12,
+        'memory_max_chars' => 1200,
+        'include_knowledge' => true,
+        'knowledge_top_k' => 4,
+        'knowledge_max_chars' => 1600,
+        // Carian hash-v1 memberi skor rendah untuk dokumen pendek — ambang
+        // rendah untuk elak petikan tidak relevan tanpa membuang semua hasil.
+        'knowledge_min_score' => (float) env('AI_BRAIN_MIN_SCORE', 0.05),
+        'include_usage' => true,
+    ],
+
 ];

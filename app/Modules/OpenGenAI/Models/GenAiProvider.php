@@ -101,6 +101,28 @@ class GenAiProvider extends Model
     }
 
     /**
+     * Kunci API untuk permintaan keluar — kunci tenant, atau kunci platform
+     * bagi provider Replicate yang tidak menyimpan kunci sendiri.
+     *
+     * Kunci platform hanya dibaca daripada konfigurasi dan tidak pernah
+     * ditulis ke pangkalan data.
+     */
+    public function kunciBerkesan(): string
+    {
+        $kunci = $this->kunciApi();
+
+        if ($kunci !== '') {
+            return $kunci;
+        }
+
+        if ($this->kind === self::KIND_REPLICATE) {
+            return (string) config('open_gen_ai.replicate_api_key', '');
+        }
+
+        return '';
+    }
+
+    /**
      * Kunci API tidak pernah dipaparkan penuh — hanya 4 aksara terakhir.
      */
     public function apiKeyMasked(): string

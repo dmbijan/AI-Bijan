@@ -26,6 +26,11 @@ class VideoProject extends Model
 
     public const SKILL_EDITOR = 'video-editor';
 
+    /** Sumber projek: render skill (ffmpeg) atau penjanaan AI teks-ke-video. */
+    public const SOURCE_SKILL = 'skill';
+
+    public const SOURCE_AI = 'ai';
+
     public const STATUS_DRAFT = 'draft';
 
     public const STATUS_QUEUED = 'queued';
@@ -48,6 +53,7 @@ class VideoProject extends Model
         'name',
         'slug',
         'skill',
+        'source',
         'status',
         'topic',
         'title',
@@ -90,6 +96,7 @@ class VideoProject extends Model
 
     protected $attributes = [
         'skill' => self::SKILL_MOGRAPH,
+        'source' => self::SOURCE_SKILL,
         'status' => self::STATUS_DRAFT,
         'aspect_ratio' => '9:16',
         'frame_rate' => 60,

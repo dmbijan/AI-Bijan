@@ -7,10 +7,10 @@ controller, resource Filament, widget, laluan, kaedah ujian). Dijana oleh
 `skrip/jana-baseline.php` untuk pengesahan semula yang boleh diulang.
 
 > **Fail ini ialah satu-satunya sumber kebenaran angka.**
-> Dokumen lain (`SISTEM-AI-BIJAN.md`, `KATALOG-MODUL-AI-BIJAN.md`, `TODO.md`,
-> `AI-BIJAN-AUDIT-INDUK-LENGKAP.md`, `AGENTS.md`) **wajib merujuk** fail ini dan
-> **tidak boleh** menyalin angka secara manual. Jika angka berubah, kemas kini
-> fail ini sahaja.
+> Dokumen lain (`docs/MASTER-ARCHITECTURE-v1.0.md`, `docs/architecture/STATUS-vs-MASTER-v1.0.md`,
+> `AGENTS.md`, `.github/skills/aibijan-coding/SKILL.md`) **wajib merujuk** fail ini dan **tidak boleh** menyalin angka secara manual.
+> (Dokumen lama yang disebut dalam jadual di bawah telah dipadam pada 2026-12-07; angka mereka
+> hanya sejarah — lihat `CHANGELOG.md`.) Jika angka berubah, kemas kini fail ini sahaja.
 
 ---
 
@@ -72,8 +72,8 @@ Baseline ini menggantikan angka berikut yang tersalah papar dalam dokumen lama:
 
 | Metrik | Nilai lama (salah) | Nilai sebenar | Sumber nilai lama |
 |---|---:|---:|---|
-| Laluan API | 1,518 | **1,660** | `SISTEM-AI-BIJAN.md`, `TODO.md`, `AUDIT-INDUK` |
-| Laluan API | 1,388 | **1,660** | `KATALOG-MODUL-AI-BIJAN.md` |
+| Laluan API | 1,518 | **1,660** | dokumen lama (dipadam 2026-12-07) |
+| Laluan API | 1,388 | **1,660** | katalog lama (dipadam 2026-12-07) |
 | Ujian lulus | 962 / 963 / 1,009 | **1,192 kaedah** | `AUDIT-INDUK`, `TODO.md` |
 | Jadual DB | 346 / 366 | **450** (ukur sebenar) | `AUDIT-INDUK`, `SISTEM` |
 | Migration | 49 / 55 / 58 | **58** | `TODO.md`, `SISTEM`, v9.6 |

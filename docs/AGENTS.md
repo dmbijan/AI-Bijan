@@ -57,7 +57,7 @@ AI BIJAN is a multi-tenant SaaS platform for Malaysian businesses (SMEs, retail,
 
 > **Verified 2026-11-09:** lihat `docs/AUDIT-BASELINE.md` untuk angka rasmi terkini.
 > **Baseline angka:** `docs/AUDIT-BASELINE.md` (satu-satunya sumber kebenaran — jangan salin angka secara manual).
-> Jana semula: `php skrip/jana-baseline.php --tulis`. Full system doc: `docs/SISTEM-AI-BIJAN.md`.
+> Jana semula: `php skrip/jana-baseline.php --tulis`. Product and architecture direction: `docs/MASTER-ARCHITECTURE-v1.0.md`.
 > Status platform: **`DEVELOPMENT`** — belum production-ready (lihat `README.md`).
 
 > ⚠️ **Jangan** nyatakan modul, jadual, laluan atau bilangan ujian sebagai fakta
@@ -84,7 +84,7 @@ AI BIJAN is a multi-tenant SaaS platform for Malaysian businesses (SMEs, retail,
 | Storage | Local disk (dev) / S3-compatible (prod) |
 
 ## Development Guidelines
-- Follow [`BLUEPRINT-INDUK.md`](BLUEPRINT-INDUK.md) for product specifications
+- Follow [`docs/MASTER-ARCHITECTURE-v1.0.md`](MASTER-ARCHITECTURE-v1.0.md) for the product and architecture direction (owner-approved 2026-12-07). Every earlier blueprint is archived and superseded.
 - **Never copy metrics manually** — read `docs/AUDIT-BASELINE.md`. Regenerate with
   `php skrip/jana-baseline.php --tulis`
 - All pricing must be database-driven, never hardcoded
