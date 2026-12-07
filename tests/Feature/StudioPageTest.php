@@ -65,4 +65,22 @@ class StudioPageTest extends TestCase
         $this->get('/app/ai')->assertOk()->assertSee('Ruang Kerja AI');
         $this->get('/app/ai-gateway')->assertOk()->assertSee('AI Gateway');
     }
+
+    public function test_skrip_penjana_disambung_ke_gateway(): void
+    {
+        // Fasa 2: setiap butang "Jana" mesti panggil laluan chat sebenar,
+        // bukan sekadar toast "belum disambung".
+        $js = file_get_contents(public_path('js/studio-ui.js'));
+
+        $this->assertStringContainsString("/api/v1/ai-gateway/chat", $js);
+        $this->assertStringContainsString('ALAT_JANA', $js);
+        $this->assertStringContainsString('content_creator', $js);
+        $this->assertStringNotContainsString('belum disambung', $js);
+    }
+
+    public function test_css_hasil_teks_ada(): void
+    {
+        $css = file_get_contents(public_path('assets/studio.css'));
+        $this->assertStringContainsString('.st-teks', $css);
+    }
 }

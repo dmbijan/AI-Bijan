@@ -225,3 +225,10 @@
 
 /* CMS papan pemuka: tukar kelas pada <html> supaya mudah dikenal pasti. */
 html.st-tema { scroll-behavior: auto; }
+
+/* ---------- Hasil teks penjana (T-253 fasa 2) ---------- */
+.st-result .st-empty[hidden] { display: none !important; }
+.st-teks { border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--input-bg); padding: 12px 14px;
+    font-size: var(--text-sm); line-height: 1.65; color: var(--text); max-height: 520px; overflow: auto; overflow-wrap: anywhere; }
+.st-teks .st-err { color: var(--danger-500); }
+.st-teks p { margin: 0 0 10px; }
