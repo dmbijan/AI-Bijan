@@ -2,14 +2,26 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
 class AppController extends Controller
 {
     /**
-     * Halaman papan pemuka utama.
+     * Halaman utama selepas log masuk.
+     *
+     * T-254: fokus AI Bijan ialah jana + urus media sosial, jadi pengguna
+     * terus mendarat di Studio. Papan pemuka ERP kekal di /app/dashboard.
      */
-    public function dashboard(): View
+    public function dashboard(): RedirectResponse
+    {
+        return redirect('/app/studio');
+    }
+
+    /**
+     * Papan pemuka ERP (lama) — masih boleh dibuka secara terus.
+     */
+    public function papanPemuka(): View
     {
         return view('app.dashboard');
     }

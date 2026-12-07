@@ -43,9 +43,29 @@ class StudioPageTest extends TestCase
         }
     }
 
+    public function test_app_lands_on_studio(): void
+    {
+        // T-254: social-media focus — /app (after login) opens Studio.
+        $this->get('/app')->assertRedirect('/app/studio');
+    }
+
+    public function test_sidebar_keeps_only_social_media_menus(): void
+    {
+        // T-254: ERP menus are hidden from navigation (still reachable by URL).
+        $html = $this->get('/app/studio')->assertOk()->getContent();
+
+        foreach (['Studio AI Bijan', 'Content Studio', 'Social Accounts', 'AI Gateway'] as $label) {
+            $this->assertStringContainsString('>' . $label . '<', $html);
+        }
+        foreach (['B-POS', 'CRM', 'Invois', 'Command Centre', 'Marketplace', 'HRMS'] as $label) {
+            $this->assertStringNotContainsString('<span class="nav-label">' . $label . '</span>', $html);
+        }
+        $this->get('/app/crm')->assertOk(); // hidden, not deleted
+    }
+
     public function test_navigasi_ada_pautan_studio(): void
     {
-        $this->get('/app')
+        $this->get('/app/studio')
             ->assertOk()
             ->assertSee('Studio AI Bijan')
             ->assertSee('href="/app/studio"', false);

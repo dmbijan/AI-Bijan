@@ -29,10 +29,10 @@ class AiWorkspacePageTest extends TestCase
 
     public function test_navigasi_ada_pautan_ruang_kerja_ai(): void
     {
-        $this->get('/app')
+        // T-254: ERP menus left the sidebar; the page itself must stay reachable.
+        $this->get('/app/ai')
             ->assertOk()
-            ->assertSee('Ruang Kerja AI')
-            ->assertSee('href="/app/ai"', false);
+            ->assertSee('Ruang Kerja AI');
     }
 
     public function test_modul_ai_gateway_lama_masih_hidup(): void

@@ -930,6 +930,12 @@ a:hover { color: var(--brand-hover); }
 .grid-3 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .grid-4 { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 
+/* T-254: lajur tetap yang ditulis dalam gaya sebaris (e.g. Content Studio)
+   mesti jatuh satu lajur pada telefon — jadual sempit tak boleh dibaca. */
+@media (max-width: 760px) {
+    .grid[style*="grid-template-columns"] { grid-template-columns: minmax(0, 1fr) !important; }
+}
+
 .row { display: flex; gap: var(--space-3); align-items: center; flex-wrap: wrap; }
 .row-between { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }

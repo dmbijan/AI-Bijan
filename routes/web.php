@@ -32,6 +32,7 @@ Route::get('/reset-password/{token}', fn (string $token) => view('auth.reset-pas
 
 Route::prefix('app')->group(function () {
     Route::get('/', [AppController::class, 'dashboard'])->name('app.dashboard');
+    Route::get('/dashboard', [AppController::class, 'papanPemuka'])->name('app.papan-pemuka');
     Route::get('/bpos', [BposController::class, 'hub'])->name('app.bpos');
     Route::get('/{module}', [AppController::class, 'module'])->name('app.module');
 });

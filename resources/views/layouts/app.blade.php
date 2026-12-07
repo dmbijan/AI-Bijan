@@ -26,8 +26,23 @@
             </div>
             <div id="moduleNavigation">
             @php
-                // Navigasi mengikut kumpulan produk (BAB 12)
+                // T-254: fokus AI Bijan = jana + urus media sosial. Menu ERP
+                // (CRM, B-POS, invois, dll.) disembunyikan daripada navigasi,
+                // BUKAN dipadam — laluan /app/<modul> masih berfungsi.
                 $groups = [
+                    'Media Sosial' => [
+                        ['Studio AI Bijan', '/app/studio', '✧'],
+                        ['Content Studio', '/app/kandungan', '✎'],
+                        ['Social Accounts', '/app/social', '⇢'],
+                        ['AI Gateway', '/app/ai-gateway', '⚡'],
+                        ['Organisasi & Akses', '/app/organisasi', '⚙'],
+                    ],
+                ];
+
+                // T-254: senarai ini dikeluarkan daripada navigasi. Jangan padam —
+                // perkhidmatan ERP masih dalam kod. Bersama senarai Studio sebenar
+                // (aliran kerja utama, cerita, visual, audio, bantuan).
+                $groupsErp = [
                     'Utama' => [
                         ['Papan Pemuka', '/app', '◈'],
                         ['Mula Berniaga', '/app/mula', '➜'],

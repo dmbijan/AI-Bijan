@@ -8,7 +8,8 @@ class AppShellUiTest extends TestCase
 {
     public function test_dashboard_renders_searchable_workspace_navigation(): void
     {
-        $this->get('/app')
+        // T-254: /app now lands on Studio; the ERP dashboard moved to /app/dashboard.
+        $this->get('/app/dashboard')
             ->assertOk()
             ->assertSee('id="moduleSearch"', false)
             ->assertSee('id="moduleNavigation"', false)
@@ -37,7 +38,7 @@ class AppShellUiTest extends TestCase
 
     public function test_shell_exposes_accessible_landmarks_and_skip_link(): void
     {
-        $this->get('/app')
+        $this->get('/app/studio')
             ->assertOk()
             ->assertSee('class="skip-link"', false)
             ->assertSee('href="#main-content"', false)
