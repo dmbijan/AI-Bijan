@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\SocialBridge\Models\SocialAccount;
 use App\Modules\SocialBridge\Models\SocialPost;
 use App\Modules\SocialBridge\Services\Connectors\ConnectorRegistry;
+use App\Modules\SocialBridge\Services\OAuthService;
 use App\Modules\SocialBridge\Services\SocialBridgeService;
 use App\Modules\SocialBridge\Services\SocialPolicyService;
 use Illuminate\Http\JsonResponse;
@@ -28,10 +29,21 @@ class SocialBridgeController extends Controller
             $query->where('platform', $request->input('platform'));
         }
 
+        // T-251b: OAuth availability so the screen can disable buttons that
+        // are not configured yet (no crash, clear label).
+        $oauth = app(OAuthService::class);
+        $oauthMeta = [];
+        foreach (OAuthService::PLATFORMS as $p) {
+            $oauthMeta[$p] = $oauth->dikonfigurasi($p);
+        }
+
         return response()->json([
             'success' => true,
             'data' => $query->get(),
-            'meta' => ['platform' => SocialAccount::senaraiPlatform()],
+            'meta' => [
+                'platform' => SocialAccount::senaraiPlatform(),
+                'oauth' => $oauthMeta,
+            ],
         ]);
     }
 

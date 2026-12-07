@@ -44,6 +44,7 @@
                         ['Automasi Aliran', '/app/flows', '⇄'],
                         ['Ruang Kerja AI', '/app/ai', '✦'],
                         ['AI Gateway', '/app/ai-gateway', '⚡'],
+                        ['Video Studio', '/app/video-studio', '▷'],
                     ],
                     'B-POS' => [
                         ['Semua B-POS', '/app/bpos', '▦'],
@@ -71,7 +72,9 @@
                         ['Sales Copilot', '/app/sales-copilot', '✦'],
                     ],
                     'Pemasaran' => [
+                        ['Social Accounts', '/app/social', '⇢'],
                         ['Kempen', '/app/marketing', '◈'],
+                        ['Content Studio', '/app/kandungan', '✎'],
                         ['Kempen Blast', '/app/blast', '⚡'],
                         ['B-Site', '/app/site', '▩'],
                     ],

@@ -1205,6 +1205,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('/wallet', [AGCtrl::class, 'getWallet']);
             Route::get('/wallet/ledger', [AGCtrl::class, 'walletLedger']);
             Route::get('/usage/summary', [AGCtrl::class, 'usageSummary']);
+            // T-251: Business Brain — lihat & simpan konteks perniagaan
+            Route::get('/brain', [AGCtrl::class, 'brainPreview'])->middleware('throttle:30,1');
+            Route::put('/brain/profile', [AGCtrl::class, 'saveBrainProfile']);
             // T-248: pakej kredit + checkout CHIP (kredit hanya selepas bayaran disahkan)
             Route::get('/credits/packages', [AGCtrl::class, 'creditPackages']);
             Route::get('/credits/summary', [AGCtrl::class, 'creditSummary']);

@@ -20,6 +20,10 @@ Route::get('/projects/{id}', [VideoStudioController::class, 'show'])->middleware
 Route::put('/projects/{id}', [VideoStudioController::class, 'update'])->middleware('perm:video_studio.manage');
 Route::delete('/projects/{id}', [VideoStudioController::class, 'destroy'])->middleware('perm:video_studio.manage');
 
+// AI video — teks-ke-video async (submit + poll)
+Route::post('/ai', [VideoStudioController::class, 'aiGenerate'])->middleware('perm:video_studio.execute');
+Route::get('/ai/{projectId}', [VideoStudioController::class, 'aiStatus'])->middleware('perm:video_studio.view');
+
 // Render
 Route::post('/preflight', [VideoStudioController::class, 'preflight'])->middleware('perm:video_studio.view');
 Route::post('/projects/{id}/render', [VideoStudioController::class, 'render'])->middleware('perm:video_studio.execute');

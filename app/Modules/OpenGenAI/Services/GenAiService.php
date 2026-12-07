@@ -93,6 +93,14 @@ class GenAiService
             return $this->gagalWithoutJob('Prompt tidak boleh kosong.');
         }
 
+        // Had imej bulanan — semak SEBELUM provider dipilih supaya tiada
+        // job dicipta dan tiada panggilan HTTP berlaku apabila had tercapai.
+        if ($kemahiran === GenAiJob::KEMAHRIRAN_IMAGE && $this->hadImejTercapai($tenantId)) {
+            $had = (int) config('open_gen_ai.image.monthly_cap', 200);
+
+            return $this->gagalWithoutJob("Monthly image limit reached ({$had} images).");
+        }
+
         $provider = $this->pilihProvider($kemahiran, $option);
 
         if (! $provider) {
@@ -123,6 +131,29 @@ class GenAiService
         $promptTokens = (int) ($usage['prompt_tokens'] ?? $usage['input_tokens'] ?? $usage['prompt_eval_count'] ?? 0);
         $completionTokens = (int) ($usage['completion_tokens'] ?? $usage['output_tokens'] ?? $usage['eval_count'] ?? 0);
 
+        // Async (cth. video Replicate): permintaan diterima tetapi output belum
+        // sedia. Job kekal `running` sehingga penyemak latar mengemas kininya.
+        if (($hasil['meta']['pending'] ?? false) === true) {
+            $job->update([
+                'status' => GenAiJob::STATUS_RUNNING,
+                'output_url' => null,
+                'output_meta' => $hasil['meta'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $promptTokens + $completionTokens,
+                'duration_ms' => $durasi,
+                'error_message' => $hasil['error'],
+            ]);
+
+            return [
+                'success' => true,
+                'job' => $job->fresh(),
+                'output' => $hasil['text'],
+                'url' => $hasil['url'],
+                'error' => null,
+            ];
+        }
+
         $job->update([
             'status' => $hasil['success'] ? GenAiJob::STATUS_SUCCEEDED : GenAiJob::STATUS_FAILED,
             'output_text' => $hasil['text'],
@@ -131,7 +162,7 @@ class GenAiService
             'prompt_tokens' => $promptTokens,
             'completion_tokens' => $completionTokens,
             'total_tokens' => $promptTokens + $completionTokens,
-            'cost_rm' => $this->kirakanKos($promptTokens, $completionTokens, $kemahiran),
+            'cost_rm' => $this->kosJob($promptTokens, $completionTokens, $kemahiran),
             'duration_ms' => $durasi,
             'error_message' => $hasil['error'],
             'completed_at' => now(),
@@ -144,10 +175,15 @@ class GenAiService
                 'error' => $hasil['error'],
             ]);
 
-            $provider->update([
-                'last_error' => $hasil['error'],
-                'last_checked_at' => now(),
-            ]);
+            // Provider platform (kunci dari config) bukan baris DB — jangan
+            // `update()` model yang belum wujud; ia akan INSERT dan menyimpan
+            // kunci platform dalam pangkalan data.
+            if ($provider->exists) {
+                $provider->update([
+                    'last_error' => $hasil['error'],
+                    'last_checked_at' => now(),
+                ]);
+            }
         }
 
         return [
@@ -166,6 +202,11 @@ class GenAiService
      */
     public function pilihProvider(string $kemahiran, array $option = []): ?GenAiProvider
     {
+        // 0. Provider sementara daripada pemanggil (cth. kunci platform, bukan DB)
+        if (($option['provider'] ?? null) instanceof GenAiProvider) {
+            return $option['provider'];
+        }
+
         // 1. Provider khusus daripada pemanggil
         if (! empty($option['provider_id'])) {
             $pilih = GenAiProvider::find((int) $option['provider_id']);
@@ -242,9 +283,43 @@ class GenAiService
      */
     protected function sanitizeParameter(array $option): array
     {
-        $buang = ['api_key', 'provider', 'user_id', 'correlation_id'];
+        $buang = ['api_key', 'provider', 'provider_id', 'user_id', 'correlation_id', 'wait'];
 
         return array_diff_key($option, array_flip($buang));
+    }
+
+    /**
+     * Jumlah job imej tenant ini bagi bulan semasa (mengikut tenant_id).
+     */
+    protected function hadImejTercapai(int $tenantId): bool
+    {
+        $had = (int) config('open_gen_ai.image.monthly_cap', 200);
+
+        if ($had <= 0) {
+            return false;
+        }
+
+        // Tenant scope global mungkin sudah menapis — nyatakan tenant_id secara
+        // eksplisit supaya kiraan kekal betul walau dipanggil tanpa konteks.
+        $bilangan = GenAiJob::withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenantId)
+            ->where('capability', GenAiJob::KEMAHRIRAN_IMAGE)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->count();
+
+        return $bilangan >= $had;
+    }
+
+    /**
+     * Kos job dalam RM — imej guna kos rata, teks guna kadar token.
+     */
+    protected function kosJob(int $promptTokens, int $completionTokens, string $kemahiran): float
+    {
+        if ($kemahiran === GenAiJob::KEMAHRIRAN_IMAGE) {
+            return round((float) config('open_gen_ai.image.cost_rm', 0.05), 6);
+        }
+
+        return $this->kirakanKos($promptTokens, $completionTokens, $kemahiran);
     }
 
     /**

@@ -15,6 +15,7 @@
     <button class="tab" role="tab" aria-selected="true" data-tab="insights">Insight</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="forecast">Ramalan</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="recs">Cadangan</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="brain">Business Brain</button>
 </div>
 
 <section data-panel="insights">
@@ -40,6 +41,53 @@
 <section data-panel="recs" hidden>
     <div class="grid grid-2" id="recGrid"><div class="skeleton" style="height:120px"></div></div>
 </section>
+
+<section data-panel="brain" hidden>
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Business Brain</h2>
+                <p class="card-subtitle">What every AI call knows about this business. Fill this in once — all agents use it.</p>
+            </div>
+        </div>
+
+        <div class="grid grid-2">
+            <div class="field">
+                <label class="label" for="brainName">Business name</label>
+                <input class="input" id="brainName" maxlength="200" placeholder="e.g. Kedai Bunga Melati">
+            </div>
+            <div class="field">
+                <label class="label" for="brainIndustry">Industry</label>
+                <input class="input" id="brainIndustry" maxlength="80" placeholder="e.g. florist">
+            </div>
+            <div class="field">
+                <label class="label" for="brainModel">Business model</label>
+                <input class="input" id="brainModel" maxlength="80" placeholder="e.g. retail / online / services">
+            </div>
+            <div class="field">
+                <label class="label" for="brainTone">Tone</label>
+                <input class="input" id="brainTone" maxlength="40" placeholder="e.g. friendly / formal">
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="label" for="brainProducts">Products or services (one per line)</label>
+            <textarea class="textarea" id="brainProducts" rows="3" placeholder="Ros merah&#10;Bunga kahwin"></textarea>
+        </div>
+
+        <div class="field">
+            <label class="label" for="brainInstructions">Standing instructions for AI</label>
+            <textarea class="textarea" id="brainInstructions" rows="3" maxlength="3000" placeholder="e.g. Always quote prices in RM. Never promise delivery dates."></textarea>
+        </div>
+
+        <div class="row">
+            <button class="btn btn-primary" id="brainSave">Save</button>
+            <button class="btn" id="brainPreviewBtn">Preview what AI sees</button>
+        </div>
+
+        <div id="brainPreview" class="mt-4"></div>
+    </div>
+</section>
 @endsection
 
 @push('scripts')
@@ -55,8 +103,71 @@ document.querySelectorAll('[data-tab]').forEach(tab => {
 async function loadAll() {
     const ok = await App.loadSession();
     if (!ok) { location.href = '/login'; return; }
-    await Promise.all([loadInsights(), loadRecommendations()]);
+    await Promise.all([loadInsights(), loadRecommendations(), loadBrainProfile()]);
 }
+
+// ===== Business Brain (T-251) =====
+
+async function loadBrainProfile() {
+    try {
+        const r = await App.api.get('/api/v1/ai-gateway/brain');
+        const block = r.data?.data?.block ?? '';
+        if (!block) return;
+
+        // Profil dipaparkan sebagai teks blok; isi medan dari profil tersimpan.
+        const p = await App.api.get('/api/v1/ai-agents/business-profile').catch(() => null);
+        const d = p?.data?.data ?? {};
+        App.$('#brainName').value = d.business_name ?? '';
+        App.$('#brainIndustry').value = d.industry_code ?? '';
+        App.$('#brainModel').value = d.business_model ?? '';
+        App.$('#brainTone').value = d.tone_pref ?? '';
+        App.$('#brainProducts').value = (d.products ?? []).join('\n');
+        App.$('#brainInstructions').value = d.custom_instructions ?? '';
+        renderBrainPreview(r.data?.data);
+    } catch { /* panel kekal kosong */ }
+}
+
+function renderBrainPreview(d) {
+    if (!d) return;
+    const src = (d.sources ?? []).map(s => `${s.type}${s.items ? ` (${s.items})` : ''}`).join(', ') || 'nothing yet';
+    App.$('#brainPreview').innerHTML = `
+        <div class="alert ${d.has_context ? 'alert-info' : 'alert-warning'}">
+            ${d.has_context
+                ? `AI currently receives ${d.chars} characters (~${d.tokens} tokens) of business context: ${App.escapeHtml(src)}.`
+                : 'No business context yet — fill the fields above so AI answers with your business in mind.'}
+        </div>
+        ${d.block ? `<pre class="mono" style="max-height:320px;overflow:auto;white-space:pre-wrap">${App.escapeHtml(d.block)}</pre>` : ''}`;
+}
+
+App.$('#brainSave')?.addEventListener('click', async () => {
+    const body = {
+        business_name: App.$('#brainName').value.trim(),
+        industry_code: App.$('#brainIndustry').value.trim(),
+        business_model: App.$('#brainModel').value.trim(),
+        tone_pref: App.$('#brainTone').value.trim(),
+        products: App.$('#brainProducts').value.split('\n').map(s => s.trim()).filter(Boolean),
+        custom_instructions: App.$('#brainInstructions').value.trim(),
+    };
+
+    try {
+        await App.api.put('/api/v1/ai-gateway/brain/profile', body);
+        App.toast('Business Brain saved', 'success');
+        const r = await App.api.get('/api/v1/ai-gateway/brain');
+        renderBrainPreview(r.data?.data);
+    } catch (e) {
+        App.toast(e.message, 'error');
+    }
+});
+
+App.$('#brainPreviewBtn')?.addEventListener('click', async () => {
+    try {
+        const q = App.$('#brainInstructions').value.slice(0, 200);
+        const r = await App.api.get(`/api/v1/ai-gateway/brain?query=${encodeURIComponent(q)}`);
+        renderBrainPreview(r.data?.data);
+    } catch (e) {
+        App.toast(e.message, 'error');
+    }
+});
 
 async function loadInsights() {
     try {

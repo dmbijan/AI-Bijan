@@ -2,6 +2,7 @@
 
 namespace App\Modules\ContentStudio\Services;
 
+use App\Modules\AIAgents\Services\AgentMemoryManager;
 use App\Modules\AIGateway\Services\GatewayService;
 use App\Modules\ContentStudio\Models\ContentBrandProfile;
 use App\Modules\ContentStudio\Models\ContentChat;
@@ -13,7 +14,9 @@ use App\Modules\ContentStudio\Models\ContentPiece;
 use App\Modules\ContentStudio\Models\ContentPlatform;
 use App\Modules\ContentStudio\Models\ContentPlatformMetric;
 use App\Modules\ContentStudio\Models\ContentPublication;
+use App\Modules\OpenGenAI\Models\GenAiJob;
 use App\Modules\OpenGenAI\Services\GenAiBridge;
+use App\Modules\OpenGenAI\Services\GenAiService;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -164,6 +167,209 @@ class ContentStudioService
         }
 
         return $piece;
+    }
+
+    /**
+     * Jana imej AI untuk satu kandungan dan lampirkan ke `media_assets`.
+     *
+     * Prompt dibina secara deterministik daripada hook/tajuk kandungan, profil
+     * perniagaan (Business Brain) dan profil brand. Tiada teks dijana di dalam
+     * imej — teks ditindih kemudian oleh editor.
+     *
+     * @return array{success: bool, error?: string, url?: string, job_id?: ?int, cost_rm?: float, cap_left?: int, media_assets?: array<int, mixed>}
+     */
+    public function janaImej(int $tenantId, int $pieceId, string $format = 'ig_post'): array
+    {
+        $piece = ContentPiece::query()
+            ->where('tenant_id', $tenantId)
+            ->find($pieceId);
+
+        if (! $piece) {
+            return ['success' => false, 'error' => 'Content piece not found.'];
+        }
+
+        $format = array_key_exists($format, (array) config('open_gen_ai.image.formats', []))
+            ? $format
+            : 'ig_post';
+
+        $prompt = $this->binaPromptImej($tenantId, $piece, $format);
+
+        $pilihan = [
+            'format' => $format,
+            'task_type' => 'content_image',
+            'user_id' => auth()->id(),
+            'model' => config('open_gen_ai.image_model'),
+            'aspect_ratio' => (string) (config("open_gen_ai.image.formats.{$format}.aspect_ratio") ?? '1:1'),
+            // Replicate `flux-schnell` menerima `aspect_ratio` dalam `input`.
+            'input' => [
+                'aspect_ratio' => (string) (config("open_gen_ai.image.formats.{$format}.aspect_ratio") ?? '1:1'),
+            ],
+        ];
+
+        try {
+            $hasil = app(GenAiService::class)->imej($prompt, $pilihan);
+        } catch (\Throwable $e) {
+            Log::warning('ContentStudio: jana imej gagal', [
+                'tenant_id' => $tenantId,
+                'piece_id' => $piece->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return ['success' => false, 'error' => 'Image generation failed.'];
+        }
+
+        if (empty($hasil['success']) || empty($hasil['url'])) {
+            return [
+                'success' => false,
+                'error' => (string) ($hasil['error'] ?? 'Image generation failed.'),
+            ];
+        }
+
+        $job = $hasil['job'] ?? null;
+
+        $media = is_array($piece->media_assets) ? $piece->media_assets : [];
+        $media[] = [
+            'type' => 'image',
+            'url' => $hasil['url'],
+            'source' => 'ai',
+            'job_id' => $job?->id,
+            'format' => $format,
+            'created_at' => now()->toIso8601String(),
+        ];
+
+        $piece->update(['media_assets' => $media]);
+
+        return [
+            'success' => true,
+            'url' => $hasil['url'],
+            'job_id' => $job?->id,
+            'cost_rm' => (float) ($job?->cost_rm ?? config('open_gen_ai.image.cost_rm', 0.05)),
+            'cap_left' => $this->bakiKuotaImej($tenantId),
+            'media_assets' => $media,
+        ];
+    }
+
+    /**
+     * Bina prompt imej deterministik daripada kandungan + profil perniagaan.
+     */
+    private function binaPromptImej(int $tenantId, ContentPiece $piece, string $format): string
+    {
+        $bahagian = [];
+
+        $tajuk = trim((string) ($piece->hook ?: $piece->title));
+        if ($tajuk !== '') {
+            $bahagian[] = "Subject: {$tajuk}";
+        }
+
+        if (! empty($piece->body)) {
+            $bahagian[] = 'Context: '.mb_substr(trim(strip_tags((string) $piece->body)), 0, 400);
+        }
+
+        $profilPerniagaan = null;
+        try {
+            $profilPerniagaan = app(AgentMemoryManager::class)
+                ->getBusinessProfile($tenantId);
+        } catch (\Throwable $e) {
+            Log::warning('ContentStudio: profil perniagaan gagal dibaca untuk prompt imej', [
+                'tenant_id' => $tenantId,
+                'error' => $e->getMessage(),
+            ]);
+        }
+
+        if (is_array($profilPerniagaan)) {
+            $nama = trim((string) ($profilPerniagaan['business_name'] ?? ''));
+            $industri = trim((string) ($profilPerniagaan['industry_code'] ?? ''));
+            $nada = trim((string) ($profilPerniagaan['tone_pref'] ?? ''));
+
+            if ($nama !== '') {
+                $bahagian[] = "Brand: {$nama}";
+            }
+            if ($industri !== '') {
+                $bahagian[] = "Industry: {$industri}";
+            }
+            if ($nada !== '') {
+                $bahagian[] = "Tone: {$nada}";
+            }
+        }
+
+        $profilBrand = $this->profilDefault($tenantId);
+        if ($profilBrand) {
+            $warna = $this->medanProfilBrand($profilBrand, ['brand_colors', 'colors', 'colour_palette', 'palette']);
+            if ($warna !== '') {
+                $bahagian[] = "Brand colours: {$warna}";
+            }
+
+            $gaya = $this->medanProfilBrand($profilBrand, ['visual_style', 'visual_style_notes', 'style']);
+            if ($gaya !== '') {
+                $bahagian[] = "Visual style: {$gaya}";
+            }
+
+            if (! empty($profilBrand->tone)) {
+                $bahagian[] = "Brand voice tone: {$profilBrand->tone}";
+            }
+        }
+
+        $bahagian[] = "Format: {$format}";
+        $bahagian[] = 'Photographic, high quality, well-lit, suitable for social media.';
+        $bahagian[] = 'Clean composition with negative space for a text overlay.';
+        $bahagian[] = 'No text rendered in the image — text is overlaid later.';
+        $bahagian[] = 'Safe for work, brand-safe, no logos, no watermarks, no recognisable faces.';
+
+        return implode("\n", $bahagian);
+    }
+
+    /**
+     * Baca medan pilihan profil brand jika lajur itu wujud.
+     *
+     * @param  array<int, string>  $calon
+     */
+    private function medanProfilBrand(ContentBrandProfile $profil, array $calon): string
+    {
+        // Guna atribut mentah — jangan `getAttribute()` medan yang tiada kerana
+        // `Model::shouldBeStrict()` membaling pada atribut hilang.
+        $atribut = $profil->getAttributes();
+
+        foreach ($calon as $medan) {
+            if (! array_key_exists($medan, $atribut)) {
+                continue;
+            }
+
+            $nilai = $atribut[$medan];
+
+            if (is_string($nilai)) {
+                $dinyahkod = json_decode($nilai, true);
+                if (is_array($dinyahkod)) {
+                    $nilai = $dinyahkod;
+                }
+            }
+
+            if (is_array($nilai)) {
+                $nilai = implode(', ', array_filter(array_map('strval', $nilai)));
+            }
+
+            $nilai = trim((string) $nilai);
+            if ($nilai !== '') {
+                return $nilai;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * Baki kuota imej bulan ini untuk tenant.
+     */
+    private function bakiKuotaImej(int $tenantId): int
+    {
+        $had = (int) config('open_gen_ai.image.monthly_cap', 200);
+
+        $digunakan = GenAiJob::withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenantId)
+            ->where('capability', GenAiJob::KEMAHRIRAN_IMAGE)
+            ->where('created_at', '>=', now()->startOfMonth())
+            ->count();
+
+        return max(0, $had - $digunakan);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Modules\OpenGenAI;
 
 use App\Modules\OpenGenAI\Services\GenAiService;
 use App\Modules\OpenGenAI\Services\ProviderAdapter;
+use App\Modules\OpenGenAI\Services\VideoGenService;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
@@ -15,6 +16,7 @@ class OpenGenAIServiceProvider extends ServiceProvider
 
         $this->app->singleton(ProviderAdapter::class);
         $this->app->singleton(GenAiService::class);
+        $this->app->singleton(VideoGenService::class);
     }
 
     public function boot(): void

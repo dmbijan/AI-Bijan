@@ -20,7 +20,8 @@ class GatewayService
     public function __construct(
         protected PiiRedactor $redactor,
         protected PromptGuard $guard,
-        protected WalletService $wallet
+        protected WalletService $wallet,
+        protected BrainContextService $brain
     ) {
     }
 
@@ -56,6 +57,24 @@ class GatewayService
         $sourceModule = $options['source_module'] ?? 'ai_gateway';
         $correlationId = $options['correlation_id'] ?? (string) \Illuminate\Support\Str::ulid();
 
+        // 0a. Business Brain (T-251) — konteks perniagaan pelanggan dimasukkan
+        // SEBELUM imbasan injection supaya kandungan yang dimuat naik pelanggan
+        // turut diimbas oleh prompt guard.
+        $brain = ['block' => '', 'sources' => [], 'chars' => 0, 'tokens' => 0];
+        if ($options['use_brain'] ?? config('ai_gateway.brain.enabled', true)) {
+            $brain = $this->brain->build(
+                $tenantId,
+                $userId ? (int) $userId : null,
+                $this->soalanTerakhir($messages)
+            );
+
+            if ($brain['block'] !== '') {
+                // Letak selepas mesej sistem sedia ada supaya arahan sistem asal
+                // (peranan ejen) kekal di hadapan; data tenant datang kemudian.
+                $messages = $this->sisipKonteks($messages, $brain['block']);
+            }
+        }
+
         // 0. Imbas prompt injection (BAB 62) — MESTI sebelum apa-apa, termasuk mod simulasi.
         if (config('ai_gateway.safety.scan_input', true)) {
             $imbas = $this->guard->imbasMesej($messages);
@@ -73,7 +92,7 @@ class GatewayService
 
         // 1. Feature flag
         if (!config('ai_gateway.features.live_calls_enabled', false)) {
-            return $this->simulatedResponse($tenantId, $messages, $taskType, $correlationId);
+            return $this->simulatedResponse($tenantId, $messages, $taskType, $correlationId, $brain);
         }
 
         // 2. Pilih model
@@ -148,7 +167,8 @@ class GatewayService
             $usage = $this->logUsage(
                 $tenantId, $userId, $agentKey, $sourceModule, $model, $taskType,
                 $inputTokens, $outputTokens, $inputTokens + $outputTokens,
-                $credits, $latency, AiUsageEvent::STATUS_SUCCESS, null, $correlationId
+                $credits, $latency, AiUsageEvent::STATUS_SUCCESS, null, $correlationId,
+                $brain['sources']
             );
 
             return [
@@ -161,6 +181,12 @@ class GatewayService
                     'total_tokens' => $inputTokens + $outputTokens,
                     'credits_charged' => $credits,
                     'latency_ms' => $latency,
+                ],
+                'brain' => [
+                    'used' => $brain['block'] !== '',
+                    'chars' => $brain['chars'],
+                    'tokens' => $brain['tokens'],
+                    'sources' => $brain['sources'],
                 ],
                 'correlation_id' => $correlationId,
                 'usage_event_id' => $usage->id ?? null,
@@ -214,9 +240,53 @@ class GatewayService
     }
 
     /**
+     * T-251: sisip blok konteks selepas mesej sistem yang sudah ada.
+     *
+     * Jika tiada mesej sistem, blok diletakkan di hadapan. Mesej pengguna
+     * tidak pernah diubah — jejak audit `ai_usage_events` kekal boleh dipercayai.
+     *
+     * @param  array<int, array{role: string, content: string}>  $messages
+     * @return array<int, array{role: string, content: string}>
+     */
+    protected function sisipKonteks(array $messages, string $blok): array
+    {
+        $posisi = null;
+        foreach ($messages as $i => $m) {
+            if (($m['role'] ?? null) !== 'system') {
+                break;
+            }
+            $posisi = $i;
+        }
+
+        $konteks = ['role' => 'system', 'content' => $blok];
+
+        if ($posisi === null) {
+            array_unshift($messages, $konteks);
+
+            return $messages;
+        }
+
+        array_splice($messages, $posisi + 1, 0, [$konteks]);
+
+        return $messages;
+    }
+
+    /** Soalan pengguna terakhir — asas carian pengetahuan. */
+    protected function soalanTerakhir(array $messages): string
+    {
+        for ($i = count($messages) - 1; $i >= 0; $i--) {
+            if (($messages[$i]['role'] ?? null) === 'user') {
+                return (string) ($messages[$i]['content'] ?? '');
+            }
+        }
+
+        return '';
+    }
+
+    /**
      * Respons simulasi apabila live calls dimatikan
      */
-    protected function simulatedResponse(int $tenantId, array $messages, string $taskType, string $correlationId): array
+    protected function simulatedResponse(int $tenantId, array $messages, string $taskType, string $correlationId, array $brain = []): array
     {
         $model = $this->routeModel($taskType);
         $estimatedTokens = $this->estimateTokens($messages);
@@ -231,6 +301,12 @@ class GatewayService
                 'total_tokens' => $estimatedTokens,
                 'credits_charged' => 0,
                 'latency_ms' => 0,
+            ],
+            'brain' => [
+                'used' => ($brain['block'] ?? '') !== '',
+                'chars' => $brain['chars'] ?? 0,
+                'tokens' => $brain['tokens'] ?? 0,
+                'sources' => $brain['sources'] ?? [],
             ],
             'correlation_id' => $correlationId,
             'simulated' => true,
@@ -295,7 +371,8 @@ class GatewayService
         int $latencyMs,
         string $status,
         ?string $error,
-        string $correlationId
+        string $correlationId,
+        array $brainSources = []
     ): AiUsageEvent {
         return AiUsageEvent::create([
             'tenant_id' => $tenantId,
@@ -313,9 +390,11 @@ class GatewayService
             // T-248: 1 kredit = 1 sen (RM0.01) — `base_credit_rate` lama
             // (RM/token) menyebabkan laporan untung 100× lebih rendah.
             'cost_rm' => round($credits / 100, 6),
-            'metadata' => [
+            'metadata' => array_filter([
                 'provider_cost_rm' => $this->kosPembekal($model, $inputTokens, $outputTokens),
-            ],
+                // T-251: apa yang Business Brain beri kepada panggilan ini.
+                'brain_context' => $brainSources === [] ? null : $brainSources,
+            ], fn ($v) => $v !== null),
             'latency_ms' => $latencyMs,
             'status' => $status,
             'error_message' => $error,
