@@ -29,7 +29,10 @@ class AiGatewayLiveTest extends TestCase
     {
         parent::setUp();
 
-        if (! filter_var(env('AI_GATEWAY_LIVE', false), FILTER_VALIDATE_BOOL)) {
+        // T-253: ikut nilai yang gateway benar-benar guna, bukan `env()` mentah —
+        // config mematikan panggilan live dalam `APP_ENV=testing` supaya ujian
+        // tidak membelanja pembekal (dan tidak memanggil 404 dalam suite penuh).
+        if (! filter_var(config('ai_gateway.features.live_calls_enabled', false), FILTER_VALIDATE_BOOL)) {
             $this->markTestSkipped('AI_GATEWAY_LIVE bukan true — ujian integrasi dilangkau.');
         }
         if (blank(env('AI_GATEWAY_KEY'))) {
