@@ -1,5 +1,12 @@
 # Strategi Produk & Keutamaan
 
+> **SUPERSEDED 2026-12-07.** Product direction is now
+> [`docs/MASTER-ARCHITECTURE-v1.0.md`](../../../../docs/MASTER-ARCHITECTURE-v1.0.md):
+> AI-only SaaS, Business Brain, AI Gateway, AI wallet, MCP, agentic platform.
+> POS/ERP framing below is historical only. Use
+> [STATUS-vs-MASTER-v1.0.md](../../../../docs/architecture/STATUS-vs-MASTER-v1.0.md)
+> for what is actually built.
+
 Konteks yang mesti difahami sebelum mencadangkan atau membina ciri baharu.
 
 > **Dikemas kini 2026-10-26.** Angka disahkan daripada kod. Sahkan semula:

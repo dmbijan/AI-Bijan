@@ -107,15 +107,23 @@ Rujuk [prosedur penuh](./references/module-procedure.md) untuk templat setiap la
 
 ## Realiti Produk (BACA SEBELUM CADANG CIRI)
 
-**Backend gred produksi (970 endpoint, 220 ujian) tetapi UI gred demo (34 view × 5.5 KB).**
+**Arah produk yang sah = [`docs/MASTER-ARCHITECTURE-v1.0.md`](../../../docs/MASTER-ARCHITECTURE-v1.0.md)**
+(owner-approved 2026-12-07). AI BIJAN is the AI-Native Business Growth Platform: one account,
+Business Brain, AI Gateway, AI wallet, MCP and an agentic platform. It is **not** an ERP and
+POS is being retired (§21 Phase 7). Every earlier blueprint is archived under
+`docs/archive/blueprint-lama/` and must not be followed.
 
-Keutamaan #1 ialah **siapkan POS sebenar**, bukan tambah modul. Jangan cadang ciri
-baharu tanpa semak [product-strategy.md](./references/product-strategy.md),
-[competitive-advantage.md](./references/competitive-advantage.md) dan
-`docs/ANALISIS-KOMPETITIF.md`.
+**Setup hari ini:** monolith Laravel dengan modul dalam `app/Modules/`. Sasaran ialah
+domain-oriented microservices (§4, §21) — modul ialah sempadan domain sementara; jangan
+sentuh jadual modul lain terus.
 
-**Jangan tandakan ✅ untuk ciri yang belum dikodkan.** Rujuk status sebenar
-9 kelebihan dalam [competitive-advantage.md](./references/competitive-advantage.md).
+Sebelum cadang ciri: semak
+[`docs/architecture/STATUS-vs-MASTER-v1.0.md`](../../../docs/architecture/STATUS-vs-MASTER-v1.0.md)
+untuk status sebenar setiap keupayaan (Planned / Implemented / Tested / Verified), dan
+[product-strategy.md](./references/product-strategy.md) untuk konteks pasar.
+
+**Jangan tandakan ✅ untuk ciri yang belum dikodkan.** Rujuk status sebenar dalam
+`STATUS-vs-MASTER-v1.0.md`.
 
 ## Menyahpepijat Pantas
 
