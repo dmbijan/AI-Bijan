@@ -296,7 +296,7 @@
                     <div class="st-sechead"><span class="st-num">2</span><span class="st-sectitle">Jenis helaian</span></div>
                     <div class="st-seg" data-pilih><button type="button" aria-pressed="true">Watak</button><button type="button" aria-pressed="false">Produk</button><button type="button" aria-pressed="false">Auto</button></div>
                     <div class="field mt-3"><label class="label" for="sh-gaya">Gaya</label><select class="select" id="sh-gaya"><option>Realistik</option><option>Anime</option><option>Auto</option></select></div>
-                    <div class="st-note mt-3">{!! $svg('info') !!} Helaian ini menjadi rujukan watak di Cinema supaya wajah kekal sama setiap babak.</div>
+                    <div class="st-note st-note-ikon mt-3">{!! $svg('info') !!} <span>Helaian ini menjadi rujukan watak di Cinema supaya wajah kekal sama setiap babak.</span></div>
                 </div>
             </div>
             <aside class="st-side">
@@ -624,7 +624,7 @@
         <div class="st-gal">
             <div class="st-gal-item"><div class="st-gal-frame">🧴</div><div class="st-gal-meta"><b>Hasil Studio</b><span>Akan muncul di sini selepas penjana disambung</span></div></div>
         </div>
-        <div class="st-note mt-2">Galeri penuh ({!! $svg('galeri') !!}) untuk hasil Studio dibina selepas penjana disambung. Buat masa ini, fail yang dimuat naik hanya dipratonton pada halaman ini — tidak disentuh pelayan.</div>
+        <div class="st-note st-note-ikon mt-2">{!! $svg('galeri') !!} <span>Galeri penuh akan dibina selepas penjana disambung. Buat masa ini, fail yang dimuat naik hanya dipratonton pada halaman ini — tidak disentuh pelayan.</span></div>
     </section>
 </div>
 

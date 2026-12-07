@@ -98,6 +98,12 @@
 .st-note { display: block; padding: 10px 12px; border-radius: var(--radius-md); font-size: var(--text-xs); line-height: 1.5;
     background: rgba(59,130,246,.08); border: 1px solid rgba(59,130,246,.25); color: inherit; }
 .st-note.st-warn { background: rgba(245,158,11,.08); border-color: rgba(245,158,11,.3); }
+.st-note > svg { display: inline-block !important; vertical-align: -3px; width: 16px !important; min-width: 16px !important;
+    max-width: 16px !important; height: 16px !important; min-height: 16px !important; max-height: 16px !important;
+    margin-right: 6px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+.st-err { color: var(--danger-500); }
+/* Nota bergambar: ikon sebelah kiri, teks sebelah kanan (tiada SVG longgar dalam flex). */
+.st-note.st-note-ikon { align-items: center; }
 
 /* ---------- Panel hasil ---------- */
 .st-result { border: 1px solid var(--border-strong); border-radius: var(--radius-xl); background: var(--surface); padding: 14px; }

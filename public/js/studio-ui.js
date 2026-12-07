@@ -216,7 +216,7 @@ function sambungSembang() {
         } catch (err) {
             menunggu.remove();
             const mesej = err?.data?.error || err?.message || 'Permintaan gagal.';
-            kawasan.append(gelembung('assistant', '<span style="color:var(--danger-500)">' + esc(mesej) + '</span>'));
+            kawasan.append(gelembung('assistant', '<span class="st-err">' + esc(mesej) + '</span>'));
             if (!input.value) input.value = bersih;
         } finally {
             sibuk = false;
