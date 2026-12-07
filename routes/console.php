@@ -15,6 +15,7 @@ use App\Modules\ExecutiveAI\Services\BriefingService;
 use App\Modules\FlowAutomation\Services\FlowEngine;
 use App\Modules\Helpdesk\HelpdeskService;
 use App\Modules\MediaStudio\Services\MediaRetentionService;
+use App\Modules\OpenGenAI\Services\VideoGenService;
 use App\Modules\Orders\Services\UnifiedOrderService;
 use App\Modules\Prospecting\Services\ProspectScoringService;
 use App\Modules\Reminder\Services\ReminderService;
@@ -134,6 +135,33 @@ Schedule::call(function () {
         Log::info('SocialBridge: catatan berjadual diproses', ['count' => $jumlah]);
     }
 })->everyMinute()->name('social-bridge-publish')->withoutOverlapping();
+
+// VideoStudio — semak prediksi video AI tertunggak (Replicate async).
+// Setiap tenant dalam konteksnya sendiri; job kekal `running` sehingga siap.
+Schedule::call(function () {
+    $ctx = app(TenantContext::class);
+    $jumlah = ['checked' => 0, 'succeeded' => 0, 'failed' => 0, 'still_running' => 0];
+
+    foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
+        $ctx->set($t);
+
+        try {
+            $hasil = app(VideoGenService::class)->pollTertunggak($t->id);
+
+            foreach ($jumlah as $kunci => $_) {
+                $jumlah[$kunci] += (int) ($hasil[$kunci] ?? 0);
+            }
+        } catch (Throwable $e) {
+            Log::error('VideoStudio poll video AI gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
+        }
+
+        $ctx->clear();
+    }
+
+    if ($jumlah['checked'] > 0) {
+        Log::info('VideoStudio: prediksi video AI disemak', $jumlah);
+    }
+})->everyMinute()->name('video-studio-ai-poll')->withoutOverlapping();
 
 // B-AI Gateway — alert baki rendah (BAB 22.3)
 Schedule::call(function () {

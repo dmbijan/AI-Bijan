@@ -123,6 +123,29 @@ class GenAiService
         $promptTokens = (int) ($usage['prompt_tokens'] ?? $usage['input_tokens'] ?? $usage['prompt_eval_count'] ?? 0);
         $completionTokens = (int) ($usage['completion_tokens'] ?? $usage['output_tokens'] ?? $usage['eval_count'] ?? 0);
 
+        // Async (cth. video Replicate): permintaan diterima tetapi output belum
+        // sedia. Job kekal `running` sehingga penyemak latar mengemas kininya.
+        if (($hasil['meta']['pending'] ?? false) === true) {
+            $job->update([
+                'status' => GenAiJob::STATUS_RUNNING,
+                'output_url' => null,
+                'output_meta' => $hasil['meta'],
+                'prompt_tokens' => $promptTokens,
+                'completion_tokens' => $completionTokens,
+                'total_tokens' => $promptTokens + $completionTokens,
+                'duration_ms' => $durasi,
+                'error_message' => $hasil['error'],
+            ]);
+
+            return [
+                'success' => true,
+                'job' => $job->fresh(),
+                'output' => $hasil['text'],
+                'url' => $hasil['url'],
+                'error' => null,
+            ];
+        }
+
         $job->update([
             'status' => $hasil['success'] ? GenAiJob::STATUS_SUCCEEDED : GenAiJob::STATUS_FAILED,
             'output_text' => $hasil['text'],
@@ -166,6 +189,11 @@ class GenAiService
      */
     public function pilihProvider(string $kemahiran, array $option = []): ?GenAiProvider
     {
+        // 0. Provider sementara daripada pemanggil (cth. kunci platform, bukan DB)
+        if (($option['provider'] ?? null) instanceof GenAiProvider) {
+            return $option['provider'];
+        }
+
         // 1. Provider khusus daripada pemanggil
         if (! empty($option['provider_id'])) {
             $pilih = GenAiProvider::find((int) $option['provider_id']);
@@ -242,7 +270,7 @@ class GenAiService
      */
     protected function sanitizeParameter(array $option): array
     {
-        $buang = ['api_key', 'provider', 'user_id', 'correlation_id'];
+        $buang = ['api_key', 'provider', 'provider_id', 'user_id', 'correlation_id', 'wait'];
 
         return array_diff_key($option, array_flip($buang));
     }

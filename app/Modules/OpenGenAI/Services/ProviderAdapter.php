@@ -235,11 +235,16 @@ class ProviderAdapter
 
     /**
      * Replicate — model boleh menerima prompt dan memulirkan URL output.
+     *
+     * `wait => false` menghantar `Prefer: respond-async`: pemanggil menerima
+     * `meta.prediction_id` + status (`starting`/`processing`) tanpa output,
+     * lalu menyemak semula melalui `GET /predictions/{id}` (poll).
      */
     protected function replicate(GenAiProvider $provider, string $prompt, array $parameter): array
     {
         $base = rtrim($provider->base_url ?: 'https://api.replicate.com/v1', '/');
         $model = $parameter['model'] ?? $provider->default_model;
+        $async = ! ($parameter['wait'] ?? true);
 
         if (! $model) {
             return [
@@ -254,7 +259,7 @@ class ProviderAdapter
         $body = ['input' => array_merge(['prompt' => $prompt], $parameter['input'] ?? [])];
 
         $response = $this->hantarHttp($provider, $base.'/models/'.$model.'/predictions', $body, [
-            'Prefer' => 'wait',
+            'Prefer' => $async ? 'respond-async' : 'wait',
         ]);
 
         if (! $response->successful()) {
@@ -262,20 +267,27 @@ class ProviderAdapter
         }
 
         $data = $response->json();
+        $status = $data['status'] ?? null;
         $output = $data['output'] ?? null;
         $url = is_array($output) ? ($output[0] ?? null) : $output;
+        $pending = in_array($status, ['starting', 'processing', 'queued'], true);
 
         return [
-            'success' => ($data['status'] ?? '') === 'succeeded',
+            // Async: permintaan diterima (HTTP 2xx). Status sebenar disemak kemudian.
+            'success' => $async ? $pending || $status === 'succeeded' : $status === 'succeeded',
             'text' => is_string($output) ? $output : null,
             'url' => is_string($url) ? $url : null,
             'meta' => [
                 'model' => $model,
                 'prediction_id' => $data['id'] ?? null,
-                'status' => $data['status'] ?? null,
+                'status' => $status,
+                'async' => $async,
+                'pending' => $pending,
                 'metrics' => $data['metrics'] ?? [],
             ],
-            'error' => ($data['status'] ?? '') === 'succeeded' ? null : ($data['error'] ?? 'Prediksi gagal.'),
+            'error' => $pending || $status === 'succeeded'
+                ? null
+                : ($data['error'] ?? 'Prediksi gagal.'),
         ];
     }
 
