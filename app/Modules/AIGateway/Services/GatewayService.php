@@ -86,7 +86,13 @@ class GatewayService
                     'patterns' => $imbas['corak'],
                 ]);
 
-                return $this->failResponse('Permintaan disekat: corak arahan tidak selamat dikesan ('.implode(', ', $imbas['corak']).').', $correlationId);
+                // T-253: pengguna biasa tak faham nama corak dalam kurungan
+                // ("jailbreak"), dan itu boleh nampak macam tuduhan. Beri mesej
+                // yang boleh dibuat tindakan; corak tetap masuk log untuk dev.
+                return $this->failResponse(
+                    'Permintaan ini disekat oleh penapis keselamatan AI Bijan. Cuba tulis semula (contoh: buang ayat yang menyuruh AI abaikan arahan sistem). Kod rujukan: '.$correlationId.'.',
+                    $correlationId
+                );
             }
         }
 

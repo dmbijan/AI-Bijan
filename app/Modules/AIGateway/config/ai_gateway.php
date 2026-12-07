@@ -170,7 +170,10 @@ return [
     */
 
     'features' => [
-        'live_calls_enabled' => env('AI_GATEWAY_LIVE', false),
+        // T-253: ujian PHPUnit TIDAK boleh memanggil pembekal sebenar walau
+        // .env produksi tetapkan AI_GATEWAY_LIVE=true — setiap panggilan ujian
+        // kos wang sebenar. Ujian yang perlukan mod live set config sendiri.
+        'live_calls_enabled' => env('APP_ENV') === 'testing' ? false : env('AI_GATEWAY_LIVE', false),
         'streaming_enabled' => false,
         'tool_calling_enabled' => false,
         'structured_output_enabled' => false,

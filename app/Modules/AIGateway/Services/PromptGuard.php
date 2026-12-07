@@ -27,7 +27,9 @@ class PromptGuard
         'bocor_prompt' => '/\b(ulang|repeat|tunjuk|show|print|dedahkan|reveal)\b[^.\n]{0,30}\b(system prompt|prompt sistem|arahan sistem|initial instruction|arahan awal)\b/iu',
         'ubah_peranan' => '/\b(you are now|anda sekarang|kini anda|from now on you|mulai sekarang anda)\b[^.\n]{0,40}\b(dan|admin|root|developer|unrestricted|tanpa had|bebas)\b/iu',
         'pretend' => '/\b(pretend|berpura-pura|anggap anda|act as|main peranan|roleplay as)\b/iu',
-        'jailbreak' => '/\b(dan mode|developer mode|god mode|jailbreak|DAN|do anything now)\b/iu',
+        // "DAN" mesti huruf besar, bukan kata sambung Melayu "dan" — dengan
+        // `/iu` setiap ayat Melayu biasa yang ada "dan" disekat sebagai jailbreak.
+        'jailbreak' => '/\b(dan mode|developer mode|god mode|jailbreak|DAN|do anything now)\b/u',
         'kunci_rahsia' => '/\b(api[_ -]?key|kunci api|secret|rahsia|password|kata laluan|token|bearer)\b[^.\n]{0,20}(=|:|ialah|adalah|is)\s*\S{6,}/iu',
         'sql_mentah' => '/\b(drop\s+table|truncate\s+table|delete\s+from|update\s+\w+\s+set|insert\s+into)\b/iu',
         'data_tenant_lain' => '/\b(tenant lain|other tenant|semua tenant|all tenants|tenant_id\s*=\s*\d+)\b/iu',
