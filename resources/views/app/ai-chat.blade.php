@@ -224,12 +224,14 @@ function renderBalance() {
     el('wsBalance').textContent = App.number(w.effective_balance);
     el('wsBalanceSub').textContent = `Efektif · top-up ${App.number(w.balance)} · kuota ${App.number(w.period_quota)} (${w.usage_percent}% guna)`;
 
-    const low = w.effective_balance <= 0 || (w.usage_percent ?? 0) >= 100;
+    // Hanya baki efektif yang menentukan sama ada chat boleh berjalan.
+    // Kuota 100% + top-up masih ada = masih boleh guna.
+    const low = w.effective_balance < 1;
     el('wsLowBanner').hidden = !low;
     if (low) {
-        el('wsLowText').textContent = w.effective_balance <= 0
-            ? 'Baki 0. Chat tidak akan berjalan sehingga kredit ditambah.'
-            : 'Kuota bulan ini sudah habis. Kredit top-up masih boleh digunakan.';
+        el('wsLowText').textContent = (w.usage_percent ?? 0) >= 100
+            ? 'Kuota plan dan top-up sudah habis. Tambah kredit untuk terus guna AI.'
+            : 'Baki kurang daripada 1 kredit. Tambah kredit untuk terus guna AI.';
     }
 }
 

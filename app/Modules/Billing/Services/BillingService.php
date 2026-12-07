@@ -373,6 +373,48 @@ class BillingService
                 'current_period_end' => $tamat,
             ]);
 
+            // T-248: pelanggan yang membayar mesti benar-benar naik plan —
+            // `billing_subscriptions.plan_code` sahaja tidak memberi modul
+            // atau kredit AI. `tukarPlan` juga menyelaraskan kuota wallet.
+            $plan = \App\Models\Plan::query()
+                ->where('code', $langganan->plan_code)
+                ->where('is_active', true)
+                ->first();
+
+            if ($plan !== null) {
+                app(\App\Modules\Entitlement\Services\EntitlementService::class)
+                    ->tukarPlan($cas->tenant_id, $plan->id);
+
+                \Illuminate\Support\Facades\DB::table('tenants')
+                    ->where('id', $cas->tenant_id)
+                    ->update(['status' => 'active']);
+            } else {
+                \Illuminate\Support\Facades\Log::warning('Langganan dibayar tetapi plan tiada dalam jadual plans', [
+                    'tenant' => $cas->tenant_id,
+                    'plan_code' => $langganan->plan_code,
+                ]);
+            }
+
+            // T-248: bahagian token dalam invois langganan mesti masuk wallet
+            // sebagai kredit boleh guna. Tanpa ini pelanggan membayar pakej
+            // token dan tidak menerima apa-apa dalam wallet AI.
+            // Kadar: 1 kredit = RM0.01 (sama dengan pakej kredit), jadi
+            // RM55 token = 5,500 kredit.
+            $hargaToken = (float) ($cas->chip_payload['pecahan']['token'] ?? 0);
+
+            if ($hargaToken > 0) {
+                $kredit = (float) round($hargaToken * 100, 2);
+
+                app(\App\Modules\AIGateway\Services\WalletService::class)->topUp(
+                    $cas->tenant_id,
+                    $kredit,
+                    [
+                        'reference' => 'CHIP:'.$cas->chip_purchase_id,
+                        'description' => 'Pakej token AI — '.($cas->chip_payload['pecahan']['pakej_token'] ?? 'langganan'),
+                    ]
+                );
+            }
+
             // Rekod komisen reseller (jika tenant dirujuk)
             app(ResellerCommissionService::class)
                 ->rekodKomisen($cas, $langganan);

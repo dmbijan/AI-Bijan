@@ -80,19 +80,25 @@ Schedule::call(function () {
 })->everyMinute()->name('flow-retries')->withoutOverlapping();
 
 // B-AI Gateway — reset kuota kredit bulanan (BAB 22.3)
+//
+// Kuota diambil semula daripada `plans.ai_credits_monthly`, bukan disalin
+// daripada nilai lama: bila owner mengubah kredit plan di Super Admin,
+// pelanggan patut menerima had baharu pada kitaran berikutnya.
 Schedule::call(function () {
     $ctx = app(TenantContext::class);
+    $wallet = app(\App\Modules\AIGateway\Services\WalletService::class);
     $count = 0;
 
     foreach (Tenant::whereIn('status', ['trial', 'active', 'past_due'])->cursor() as $t) {
         $ctx->set($t);
 
-        $wallet = AiCreditWallet::forTenant($t->id);
-
-        // Kekalkan kuota sama, reset penggunaan
-        if ((float) $wallet->period_quota > 0) {
-            $wallet->resetPeriod((float) $wallet->period_quota);
-            $count++;
+        try {
+            $w = $wallet->syncPlanQuota($t->id, $t->plan_id, resetPeriod: true);
+            if ((float) $w->period_quota > 0) {
+                $count++;
+            }
+        } catch (Throwable $e) {
+            Log::error('Reset kuota wallet gagal', ['tenant' => $t->id, 'error' => $e->getMessage()]);
         }
 
         $ctx->clear();

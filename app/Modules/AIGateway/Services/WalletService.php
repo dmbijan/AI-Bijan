@@ -2,12 +2,14 @@
 
 namespace App\Modules\AIGateway\Services;
 
+use App\Models\Plan;
 use App\Models\Tenant;
 use App\Modules\AIGateway\Models\AiCreditReservation;
 use App\Modules\AIGateway\Models\AiCreditWallet;
 use App\Modules\AIGateway\Models\AiUsageEvent;
 use App\Support\Tenancy\TenantContext;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * AI Credit Wallet Service (BAB 22)
@@ -38,6 +40,7 @@ class WalletService
      * memberi `$tenantId` daripada rekod pembayaran yang sudah disahkan.
      *
      * @template T
+     *
      * @param  callable():T  $kerja
      * @return T
      */
@@ -65,6 +68,93 @@ class WalletService
     }
 
     /**
+     * Huraian ledger yang menyebut dari mana kredit diambil.
+     *
+     * Baris ledger lama hanya menyebut jumlah; jika kuota plan yang dipakai,
+     * lajur `balance_after` tidak berubah dan pembaca menyangka tiada caj.
+     * Sekarang setiap baris menulis pecahan kuota/ top-up.
+     *
+     * @param  array{from_quota: float, from_balance: float}  $pecahan
+     */
+    private function huraianTolakan(string $asas, array $pecahan): string
+    {
+        $bahagian = [];
+
+        if (($pecahan['from_quota'] ?? 0) > 0) {
+            $bahagian[] = 'kuota '.number_format((float) $pecahan['from_quota'], 2);
+        }
+
+        if (($pecahan['from_balance'] ?? 0) > 0) {
+            $bahagian[] = 'top-up '.number_format((float) $pecahan['from_balance'], 2);
+        }
+
+        if ($bahagian === []) {
+            return mb_substr($asas, 0, 255);
+        }
+
+        return mb_substr($asas.' — '.implode(' + ', $bahagian), 0, 255);
+    }
+
+    /**
+     * Selaraskan kuota bulanan wallet dengan `plans.ai_credits_monthly`.
+     *
+     * Inilah jambatan yang hilang: plan menjanjikan kredit bulanan, tetapi
+     * tiada kod yang menulisnya ke wallet. Dipanggil semasa provisioning,
+     * tukar plan, bayaran langganan disahkan, dan pada reset bulanan.
+     *
+     * • Naik kuota di tengah bulan: had baharu serta-merta, penggunaan kekal.
+     * • Reset bulanan: penggunaan dikosongkan, kuota dikekalkan.
+     */
+    public function syncPlanQuota(int $tenantId, ?int $planId = null, bool $resetPeriod = false): AiCreditWallet
+    {
+        return $this->dalamTenant($tenantId, function () use ($tenantId, $planId, $resetPeriod) {
+            $planId ??= (int) (DB::table('tenants')->where('id', $tenantId)->value('plan_id'));
+
+            // Tenant tanpa plan (cth. data lama) tidak boleh kehilangan kuota
+            // yang sudah wujud hanya kerana tiada `plan_id` untuk dibaca.
+            if ($planId <= 0) {
+                return AiCreditWallet::forTenant($tenantId);
+            }
+
+            $kuota = (float) (Plan::query()->whereKey($planId)->value('ai_credits_monthly') ?? 0);
+
+            $wallet = AiCreditWallet::forTenant($tenantId);
+
+            if ($resetPeriod) {
+                $wallet->resetPeriod($kuota);
+
+                return $wallet->fresh();
+            }
+
+            $lama = (float) $wallet->period_quota;
+
+            if ($kuota !== $lama || $wallet->period_start === null) {
+                $wallet->tambahKuota($kuota);
+
+                if ($wallet->period_start === null) {
+                    $wallet->period_start = now()->startOfMonth();
+                    $wallet->period_end = now()->endOfMonth();
+                }
+
+                $wallet->save();
+
+                DB::table('ai_wallet_ledger')->insert([
+                    'tenant_id' => $tenantId,
+                    'type' => 'reset',
+                    'amount' => round($kuota - $lama, 2),
+                    'balance_after' => $wallet->ledgerBalance(),
+                    'reference' => 'PLAN:'.$planId,
+                    'description' => 'Kuota kredit plan bulanan: '.number_format($lama, 2).' → '.number_format($kuota, 2),
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            return $wallet->fresh();
+        });
+    }
+
+    /**
      * Tambah kredit (top-up)
      */
     public function topUp(int $tenantId, float $amount, array $meta = []): AiCreditWallet
@@ -81,7 +171,7 @@ class WalletService
                 'tenant_id' => $tenantId,
                 'type' => 'top_up',
                 'amount' => $amount,
-                'balance_after' => $wallet->balance,
+                'balance_after' => $wallet->ledgerBalance(),
                 'reference' => $meta['reference'] ?? null,
                 'description' => $meta['description'] ?? 'Top-up kredit AI',
                 'created_at' => now(),
@@ -99,15 +189,15 @@ class WalletService
     {
         return $this->dalamTenant($tenantId, fn () => DB::transaction(function () use ($tenantId, $amount, $description) {
             $wallet = AiCreditWallet::forTenant($tenantId);
-            $wallet->deduct($amount);
+            $pecahan = $wallet->deduct($amount);
 
             DB::table('ai_wallet_ledger')->insert([
                 'tenant_id' => $tenantId,
                 'type' => 'deduction',
                 'amount' => -$amount,
-                'balance_after' => $wallet->balance,
+                'balance_after' => $wallet->ledgerBalance(),
                 'reference' => null,
-                'description' => $description,
+                'description' => $this->huraianTolakan($description, $pecahan),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
@@ -153,7 +243,7 @@ class WalletService
 
             return AiCreditReservation::create([
                 'tenant_id' => $tenantId,
-                'reference' => $reference ?? (string) \Illuminate\Support\Str::ulid(),
+                'reference' => $reference ?? (string) Str::ulid(),
                 'amount' => $amount,
                 'status' => AiCreditReservation::STATUS_HELD,
                 'description' => mb_substr($description, 0, 255),
@@ -182,14 +272,14 @@ class WalletService
             $caj = round(min($actual, max((float) $wallet->effectiveBalance(), 0)), 2);
 
             if ($caj > 0) {
-                $wallet->deduct($caj);
+                $pecahan = $wallet->deduct($caj);
                 DB::table('ai_wallet_ledger')->insert([
                     'tenant_id' => $hold->tenant_id,
                     'type' => 'deduction',
                     'amount' => -$caj,
-                    'balance_after' => $wallet->balance,
+                    'balance_after' => $wallet->ledgerBalance(),
                     'reference' => $hold->reference,
-                    'description' => $description ?: ($hold->description ?: 'Penggunaan AI'),
+                    'description' => $this->huraianTolakan($description ?: ($hold->description ?: 'Penggunaan AI'), $pecahan),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ]);
@@ -242,7 +332,7 @@ class WalletService
                 'tenant_id' => $tenantId,
                 'type' => 'refund',
                 'amount' => -$tarik,
-                'balance_after' => $wallet->balance,
+                'balance_after' => $wallet->ledgerBalance(),
                 'reference' => null,
                 'description' => $description ?: 'Refund kredit AI',
                 'created_at' => now(),
@@ -271,7 +361,7 @@ class WalletService
      */
     public function ledger(int $tenantId, int $limit = 50): array
     {
-        if (!DB::getSchemaBuilder()->hasTable('ai_wallet_ledger')) {
+        if (! DB::getSchemaBuilder()->hasTable('ai_wallet_ledger')) {
             return [];
         }
 

@@ -157,6 +157,11 @@ class EntitlementService
 
             $this->syncModul($tenantId, $plan);
 
+            // T-248: kredit AI bulanan plan mesti sampai ke wallet, jika tidak
+            // pelanggan berbayar menerima sifar kredit boleh guna.
+            app(\App\Modules\AIGateway\Services\WalletService::class)
+                ->syncPlanQuota($tenantId, $plan->id);
+
             return $langganan;
         });
     }

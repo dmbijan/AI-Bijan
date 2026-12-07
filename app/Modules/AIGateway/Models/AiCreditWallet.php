@@ -97,9 +97,16 @@ class AiCreditWallet extends Model
     }
 
     /**
-     * Tolak kredit — guna kuota dahulu, kemudian topup balance
+     * Tolak kredit — guna kuota dahulu, kemudian topup balance.
+     *
+     * Pulang pecahan supaya pemanggil boleh menulis ledger yang jujur:
+     * penggunaan kuota TIDAK mengubah `balance`, tetapi ia tetap
+     * mengurangkan baki efektif. Tanpa pecahan ini, baris ledger nampak
+     * "tidak menolak apa-apa" walaupun pelanggan sudah dibelanjakan.
+     *
+     * @return array{from_quota: float, from_balance: float}
      */
-    public function deduct(float $amount): void
+    public function deduct(float $amount): array
     {
         if (! $this->canAfford($amount)) {
             throw new \RuntimeException('Baki kredit tidak mencukupi.');
@@ -110,12 +117,14 @@ class AiCreditWallet extends Model
 
         $this->used_this_period = (float) $this->used_this_period + $fromQuota;
 
-        $remainder = $amount - $fromQuota;
-        if ($remainder > 0) {
-            $this->balance = (float) $this->balance - $remainder;
+        $fromBalance = $amount - $fromQuota;
+        if ($fromBalance > 0) {
+            $this->balance = (float) $this->balance - $fromBalance;
         }
 
         $this->save();
+
+        return ['from_quota' => round($fromQuota, 2), 'from_balance' => round($fromBalance, 2)];
     }
 
     /**
@@ -125,6 +134,27 @@ class AiCreditWallet extends Model
     {
         $this->balance = (float) $this->balance + $amount;
         $this->save();
+    }
+
+    /**
+     * Naikkan kuota bulanan tanpa membuang penggunaan sedia ada.
+     *
+     * Dipakai bila pelanggan menukar plan di tengah bulan: had baharu
+     * terpakai serta-merta, tetapi kredit yang sudah digunakan bulan ini
+     * tidak dihapuskan — kalau tidak, tukar plan naik = penggunaan percuma.
+     */
+    public function tambahKuota(float $kuotaBaru): void
+    {
+        $this->period_quota = max(0, $kuotaBaru);
+        $this->save();
+    }
+
+    /**
+     * Saldo efektif untuk ditulis dalam ledger selepas satu tolakan.
+     */
+    public function ledgerBalance(): float
+    {
+        return round($this->effectiveBalance(), 2);
     }
 
     /**

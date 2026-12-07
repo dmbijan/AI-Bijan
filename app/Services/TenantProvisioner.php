@@ -94,6 +94,11 @@ class TenantProvisioner
                     // Sync entitlemen modul daripada plan
                     app(EntitlementService::class)
                         ->syncModul($tenant->id, $plan);
+
+                    // T-248: kredit AI bulanan plan mesti masuk wallet sejak hari
+                    // pertama, jika tidak halaman AI mati walaupun plan beri kredit.
+                    app(\App\Modules\AIGateway\Services\WalletService::class)
+                        ->syncPlanQuota($tenant->id, $plan->id, resetPeriod: true);
                 }
                 $this->audit->log('tenant.created', $tenant, null, ['name' => $name, 'owner' => $owner->email]);
             } finally {

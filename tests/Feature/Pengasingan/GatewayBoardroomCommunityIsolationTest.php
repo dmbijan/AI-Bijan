@@ -8,6 +8,7 @@ use App\Modules\Boardroom\Models\BoardroomFinding;
 use App\Modules\Boardroom\Models\BoardroomSession;
 use App\Modules\Community\Models\CommunityPost;
 use App\Modules\Community\Models\CommunitySpace;
+use Illuminate\Database\Eloquent\Model;
 use Tests\Support\UjianPengasingan;
 
 /**
@@ -37,6 +38,56 @@ class GatewayBoardroomCommunityIsolationTest extends UjianPengasingan
     ];
 
     protected ?string $namaRahsia = 'Rahsia Tenant Satu';
+
+    /**
+     * T-248: dompet kredit kini dicipta semasa provisioning (kuota plan mesti
+     * sampai ke wallet). `create()` akan melanggar UNIQUE(tenant_id), jadi
+     * ujian pengasingan mengemas kini dompet sedia ada.
+     */
+    protected function rekod(string $model): Model
+    {
+        if ($model === AiCreditWallet::class) {
+            $this->rekodSemasa = $model;
+
+            return AiCreditWallet::query()->firstOrCreate([], $this->isi());
+        }
+
+        return parent::rekod($model);
+    }
+
+    /**
+     * Dompet kredit wujud untuk setiap tenant sejak provisioning (kuota plan).
+     * Jadi `count() == 0` bukan ukuran yang sah: yang diuji ialah dompet tenant
+     * satu tidak muncul dalam senarai tenant dua — bukan "senarai kosong".
+     */
+    public function test_tenant_lain_tidak_nampak_senarai(): void
+    {
+        $this->dalamTenant($this->t);
+        $dompet = $this->rekod(AiCreditWallet::class);
+
+        $this->konteksDua();
+
+        $this->assertNull(
+            AiCreditWallet::find($dompet->getKey()),
+            'AiCreditWallet: dompet tenant satu kelihatan dalam konteks tenant dua (bocor).'
+        );
+
+        foreach ($this->model as $kelas) {
+            if ($kelas === AiCreditWallet::class) {
+                continue;
+            }
+
+            $this->dalamTenant($this->t);
+            $this->rekod($kelas);
+            $this->konteksDua();
+
+            $this->assertSame(
+                0,
+                $kelas::count(),
+                $kelas . ': count() konteks tenant dua nampak rekod tenant satu — modul ' . $this->modul . '.'
+            );
+        }
+    }
 
     protected function isi(): array
     {
