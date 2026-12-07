@@ -3,7 +3,8 @@
 namespace App\Modules\AIGateway\Models;
 
 use App\Models\Concerns\BelongsToTenant;
-
+use App\Models\Tenant;
+use App\Support\Tenancy\TenantContext;
 use Illuminate\Database\Eloquent\Model;
 
 class AiCreditWallet extends Model
@@ -40,7 +41,7 @@ class AiCreditWallet extends Model
      */
     public static function forTenant(int $tenantId): self
     {
-        return static::firstOrCreate(
+        $cari = fn () => static::firstOrCreate(
             ['tenant_id' => $tenantId],
             [
                 'balance' => 0,
@@ -51,6 +52,17 @@ class AiCreditWallet extends Model
                 'currency' => 'MYR',
             ]
         );
+
+        // T-248: servis seperti webhook CHIP mengkreditkan tenant yang dipilih
+        // (bukan tenant sesi). Guna konteks tenant itu seketika — global scope
+        // dan `creating` BelongsToTenant mesti konsisten, jika tidak dua tekaan.
+        $ctx = app(TenantContext::class);
+
+        if ($ctx->has() && $ctx->id() === $tenantId) {
+            return $cari();
+        }
+
+        return $ctx->runAs(Tenant::query()->findOrFail($tenantId), $cari);
     }
 
     /**
@@ -59,6 +71,7 @@ class AiCreditWallet extends Model
     public function effectiveBalance(): float
     {
         $quotaRemaining = max(0, (float) $this->period_quota - (float) $this->used_this_period);
+
         return (float) $this->balance + $quotaRemaining;
     }
 
@@ -88,7 +101,7 @@ class AiCreditWallet extends Model
      */
     public function deduct(float $amount): void
     {
-        if (!$this->canAfford($amount)) {
+        if (! $this->canAfford($amount)) {
             throw new \RuntimeException('Baki kredit tidak mencukupi.');
         }
 
