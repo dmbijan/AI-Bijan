@@ -5,7 +5,41 @@ sebelum ini berselerak dalam `TODO.md`, supaya `TODO.md` boleh menjadi senarai
 **kerja belum siap** yang jernih.
 
 > **Nombor versi** di sini ialah *versi blueprint* (bukan versi aplikasi).
-> Rujukan blueprint: [`BLUEPRINT-INDUK.md`](BLUEPRINT-INDUK.md).
+> **Rujukan architecture: [`MASTER-ARCHITECTURE-v1.0.md`](MASTER-ARCHITECTURE-v1.0.md)** (owner-approved 2026-12-07).
+> Versions below are historical.
+
+---
+
+## v1.0 — MASTER-ARCHITECTURE v1.0 replaces every earlier blueprint
+
+7 Dis 2026. Owner approved **MASTER-ARCHITECTURE v1.0** ([`docs/MASTER-ARCHITECTURE-v1.0.md`](MASTER-ARCHITECTURE-v1.0.md))
+as the only strategy and architecture direction for ai.bijan.my: AI-only SaaS, domain-oriented
+microservices, one account / Business Brain / AI Gateway / wallet / MCP / agentic platform.
+
+### Changed
+
+- `docs/MASTER-ARCHITECTURE-v1.0.md` added — the single source of truth.
+- `docs/architecture/STATUS-vs-MASTER-v1.0.md` added — every master capability mapped to
+  Planned / Implemented / Tested / Verified.
+- `README.md` and `docs/README.md` rewritten to point at the master document and to stop
+  describing the product as an ERP or POS.
+- `docs/AGENTS.md` and `docs/CLAUDE.md` instructions now point AI coding agents at the master
+  document instead of the old blueprint.
+- 26 superseded strategy documents moved to
+  `docs/archive/blueprint-lama/superseded-2026-12-07/` (content kept, links repointed):
+  BLUEPRINT-INDUK, BLUEPRINT-SISTEM-LENGKAP, SISTEM-AI-BIJAN, SISTEM-PEMBANGUNAN-DARI-MULA,
+  KATALOG-MODUL-AI-BIJAN, SENARAI-MODUL, AI-BIJAN-AUDIT-INDUK-LENGKAP, CADANGAN-IMPAK-TINGGI,
+  BUSINESS-GROWTH-ENGINE, MODUL-AI-INTEGRASI, MODEL-HASIL-TOKEN, TODO, NIRVANA-AI-BIJAN,
+  BACA-SAYA, ANALISIS-KOMPETITIF, AUDIT-PESAING-LANJUTAN, PETA-PESAING-34-MODUL,
+  competitive-analysis-report, ai-bijan-vs-world-comparison, shopify-hubspot-enhancement-strategy,
+  RESELLER-KOMISEN-BERULANG, REVERSE-ENGINEERING-200-APPS-50-OSS, KAJIAN-FINDS-PROSPECT-BLAST-CLOSE,
+  PROSPEK-BLAST-CLOSE, PELAN-VIRTUAL-OFFICE, TEAM-AI-WORKSPACE.
+
+### Kept
+
+- `AUDIT-BASELINE.md` (generated counts), installation guides, integration notes, module
+  READMEs, tenant isolation audit, changelog and third-party notices.
+- No code, migration or database change in this commit.
 
 ---
 

@@ -298,10 +298,10 @@ dalam projek (kecuali `vendor/`, `node_modules/`, `archive/`).
 | **`SKILL.md`** | Laravel 11 · "34 modul" | ✅ → Laravel 12.70.1 · 58 modul · 212 kebenaran · 962 ujian |
 | **`references/product-strategy.md`** | "~1,015 endpoint, 314 ujian" · "39 modul" · "108 model" · "UI gred demo" | ✅ → 1,518 endpoint, 962 ujian, 58 modul, 292 model, UI 7/10 |
 | **`references/competitive-advantage.md`** | "39 modul siap" · "34 modul" · "486 ujian keseluruhan" | ✅ Dibetulkan + nota angka sejarah |
-| **`docs/ai-bijan-vs-world-comparison.md`** | "ALL 18 B-Modules" | ✅ → 58 modules |
-| **`docs/competitive-analysis-report.md`** | "planned 18+ modules" | ✅ → "58 modules built" |
-| **`docs/PELAN-VIRTUAL-OFFICE.md`** | "Horizon queue" | ✅ → Laravel queue worker |
-| **`docs/shopify-hubspot-enhancement-strategy.md`** | "Next.js 15 + React 19" dalam rajah seni bina | ✅ → Blade + Vite |
+| **`docs/archive/blueprint-lama/superseded-2026-12-07/ai-bijan-vs-world-comparison.md`** | "ALL 18 B-Modules" | ✅ → 58 modules |
+| **`docs/archive/blueprint-lama/superseded-2026-12-07/competitive-analysis-report.md`** | "planned 18+ modules" | ✅ → "58 modules built" |
+| **`docs/archive/blueprint-lama/superseded-2026-12-07/PELAN-VIRTUAL-OFFICE.md`** | "Horizon queue" | ✅ → Laravel queue worker |
+| **`docs/archive/blueprint-lama/superseded-2026-12-07/shopify-hubspot-enhancement-strategy.md`** | "Next.js 15 + React 19" dalam rajah seni bina | ✅ → Blade + Vite |
 
 ### Fail asing tambahan ditemui
 

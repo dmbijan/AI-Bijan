@@ -59,7 +59,7 @@ SOFTWARE.
 ### Perubahan yang dibuat semasa pemindahan
 
 Kod yang dipindahkan telah **ditulis semula** mengikut konvensyen AI BIJAN,
-bukan disalin terus (lihat `docs/TODO.md` §Nota Integrasi B-POS). Perbezaan
+bukan disalin terus (lihat `docs/archive/blueprint-lama/superseded-2026-12-07/TODO.md` §Nota Integrasi B-POS). Perbezaan
 utama: `tenant_id` (bukan `outlet_id`), penamaan Bahasa Melayu, token awam
 ber-HASH + luput, dan pengesahan silang-tenant bagi setiap ID.
 

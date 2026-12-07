@@ -58,7 +58,7 @@ AI BIJAN is a multi-tenant SaaS platform for Malaysian businesses (SMEs, retail,
 > **Verified 2026-10-27:** 59 modules · 58 migrations · ~872 API routes · ~1,119 test methods · 65 Filament resources.
 > Modul `Billing` (reseller komisen berulang) kini dikodkan — 9 jadual, 6 laluan API, 32 ujian.
 > **Baseline angka:** `docs/AUDIT-BASELINE.md` (satu-satunya sumber kebenaran — jangan salin angka secara manual).
-> Run `php skrip/semak-dokumen.php` to re-verify. Full system doc: `docs/SISTEM-AI-BIJAN.md`.
+> Run `php skrip/semak-dokumen.php` to re-verify. Full system doc: `docs/archive/blueprint-lama/superseded-2026-12-07/SISTEM-AI-BIJAN.md`.
 > Status platform: **`DEVELOPMENT`** — belum production-ready (lihat `README.md`).
 
 > ⚠️ **Jangan** nyatakan modul, jadual, laluan atau bilangan ujian sebagai fakta
@@ -84,7 +84,7 @@ AI BIJAN is a multi-tenant SaaS platform for Malaysian businesses (SMEs, retail,
 | Storage | Local disk (dev) / S3-compatible (prod) |
 
 ## Development Guidelines
-- Follow [`BLUEPRINT-INDUK.md`](BLUEPRINT-INDUK.md) for product specifications
+- Follow [`docs/MASTER-ARCHITECTURE-v1.0.md`](MASTER-ARCHITECTURE-v1.0.md) for the product and architecture direction (owner-approved 2026-12-07). Every earlier blueprint is archived and superseded.
 - **Never copy metrics manually** — read `docs/AUDIT-BASELINE.md`. Regenerate with
   `php skrip/jana-baseline.php --tulis`
 - All pricing must be database-driven, never hardcoded

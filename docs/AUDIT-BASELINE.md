@@ -7,9 +7,10 @@ controller, resource Filament, widget, laluan, kaedah ujian). Dijana oleh
 `skrip/jana-baseline.php` untuk pengesahan semula yang boleh diulang.
 
 > **Fail ini ialah satu-satunya sumber kebenaran angka.**
-> Dokumen lain (`SISTEM-AI-BIJAN.md`, `KATALOG-MODUL-AI-BIJAN.md`, `TODO.md`,
-> `AI-BIJAN-AUDIT-INDUK-LENGKAP.md`, `AGENTS.md`) **wajib merujuk** fail ini dan
-> **tidak boleh** menyalin angka secara manual. Jika angka berubah, kemas kini
+> Dokumen lain (`docs/MASTER-ARCHITECTURE-v1.0.md`, `docs/architecture/STATUS-vs-MASTER-v1.0.md`,
+> `AGENTS.md`) **wajib merujuk** fail ini dan **tidak boleh** menyalin angka secara manual.
+> (Dokumen lama yang disebut dalam jadual di bawah berada di
+> `docs/archive/blueprint-lama/superseded-2026-12-07/`; angka mereka hanya sejarah.) Jika angka berubah, kemas kini
 > fail ini sahaja.
 
 ---
