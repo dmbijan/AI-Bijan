@@ -2,7 +2,10 @@
 
 namespace App\Modules\VideoStudio\Services;
 
+use App\Models\Tenant;
 use App\Modules\MediaEditor\Services\MediaEditorService;
+use App\Modules\OpenGenAI\Models\GenAiJob;
+use App\Modules\OpenGenAI\Services\VideoGenService;
 use App\Modules\VideoStudio\Models\VideoBrandKit;
 use App\Modules\VideoStudio\Models\VideoProject;
 use App\Support\Tenancy\TenantContext;
@@ -241,6 +244,163 @@ class VideoRenderService
             'success' => true,
             'mesej' => 'Projek dimasukkan ke baris gilir. Jalankan skill `/'.$this->namaSlash($projek->skill).'` untuk render.',
         ];
+    }
+
+    /**
+     * Jana video AI daripada brief (teks-ke-video, async).
+     *
+     * Berbeza daripada `mula()` (render skill ffmpeg): tidak menyentuh Node
+     * atau folder kerja. Ia mencipta `VideoProject` dengan `source = ai`,
+     * menghantar prediksi melalui `VideoGenService::hantar()` dan menyimpan
+     * pautan job supaya status/poll boleh dikemas kini kemudian.
+     *
+     * @param  array<string, mixed>  $data  prompt, format, name, title
+     * @return array{project_id: ?int, job_id: ?int, success: bool, error: ?string}
+     */
+    public function mulaAi(int $tenantId, array $data): array
+    {
+        $prompt = trim((string) ($data['prompt'] ?? ''));
+
+        if ($prompt === '') {
+            return ['project_id' => null, 'job_id' => null, 'success' => false, 'error' => 'Prompt tidak boleh kosong.'];
+        }
+
+        $format = (string) ($data['format'] ?? '9:16');
+        [$lebar, $tinggi] = match ($format) {
+            '16:9' => [1920, 1080],
+            '1:1' => [1080, 1080],
+            default => [1080, 1920],
+        };
+
+        $tenant = Tenant::find($tenantId);
+
+        if (! $tenant) {
+            return ['project_id' => null, 'job_id' => null, 'success' => false, 'error' => 'Tenant tidak dijumpai.'];
+        }
+
+        return $this->ctx->runAs($tenant, function () use ($tenantId, $prompt, $format, $lebar, $tinggi, $data) {
+            $projek = $this->cipta([
+                'name' => $data['name'] ?? 'AI Video '.now()->format('Y-m-d H:i'),
+                'title' => $data['title'] ?? null,
+                'source' => VideoProject::SOURCE_AI,
+                'status' => VideoProject::STATUS_QUEUED,
+                'aspect_ratio' => $format,
+                'topic' => Str::limit($prompt, 290),
+                'settings' => [
+                    'ai' => [
+                        'prompt' => $prompt,
+                        'format' => $format,
+                        'width' => $lebar,
+                        'height' => $tinggi,
+                    ],
+                ],
+                'started_at' => now(),
+            ]);
+
+            $hasil = app(VideoGenService::class)->hantar($tenantId, $prompt, [
+                'input' => ['aspect_ratio' => $format],
+                'correlation_id' => 'video-project-'.$projek->id,
+            ]);
+
+            if (! ($hasil['success'] ?? false)) {
+                $projek->update([
+                    'status' => VideoProject::STATUS_FAILED,
+                    'error_message' => $hasil['error'] ?? 'Penjanaan video gagal.',
+                ]);
+
+                return [
+                    'project_id' => $projek->id,
+                    'job_id' => null,
+                    'success' => false,
+                    'error' => $hasil['error'] ?? 'Penjanaan video gagal.',
+                ];
+            }
+
+            $job = $hasil['job'];
+
+            $projek->update([
+                'stage' => 'ai_video',
+                'progress' => 5,
+                'settings' => array_merge($projek->settings ?? [], [
+                    'ai' => array_merge($projek->settings['ai'] ?? [], [
+                        'job_id' => $job->id,
+                        'prediction_id' => $hasil['prediction_id'],
+                    ]),
+                ]),
+            ]);
+
+            return [
+                'project_id' => $projek->id,
+                'job_id' => $job->id,
+                'success' => true,
+                'error' => null,
+            ];
+        });
+    }
+
+    /**
+     * Susun status projek AI untuk paparan API/UI.
+     *
+     * Jika job masih berjalan, satu semakan Replicate dibuat (juga oleh
+     * penjadual setiap minit) dan status projek diselaraskan.
+     *
+     * @return array<string, mixed>
+     */
+    public function statusAi(VideoProject $projek): array
+    {
+        $job = $this->jobAi($projek);
+
+        if ($job && $job->sedangProses()) {
+            $job = app(VideoGenService::class)->semak($job);
+            $this->selarasAi($projek, $job);
+            $projek = $projek->fresh();
+        }
+
+        $ai = $projek->settings['ai'] ?? [];
+
+        return [
+            'project_id' => $projek->id,
+            'status' => $projek->status,
+            'progress' => $projek->progress,
+            'error_message' => $projek->error_message,
+            'url' => $job?->output_url,
+            'prediction_id' => $ai['prediction_id'] ?? null,
+            'job_status' => $job?->status,
+        ];
+    }
+
+    /**
+     * Job AI yang dipautkan pada projek (jika ada).
+     */
+    public function jobAi(VideoProject $projek): ?GenAiJob
+    {
+        $jobId = $projek->settings['ai']['job_id'] ?? null;
+
+        return $jobId ? GenAiJob::find($jobId) : null;
+    }
+
+    /**
+     * Selaraskan status projek dengan job AI.
+     */
+    protected function selarasAi(VideoProject $projek, GenAiJob $job): void
+    {
+        $medan = ['stage' => 'ai_video'];
+
+        if ($job->status === GenAiJob::STATUS_SUCCEEDED) {
+            $medan['status'] = VideoProject::STATUS_COMPLETED;
+            $medan['progress'] = 100;
+            $medan['output_url'] = $job->output_url;
+            $medan['completed_at'] = now();
+        } elseif ($job->status === GenAiJob::STATUS_FAILED) {
+            $medan['status'] = VideoProject::STATUS_FAILED;
+            $medan['error_message'] = $job->error_message;
+            $medan['completed_at'] = now();
+        } else {
+            $medan['status'] = VideoProject::STATUS_RENDERING;
+            $medan['progress'] = max($projek->progress, 30);
+        }
+
+        $projek->update($medan);
     }
 
     /**

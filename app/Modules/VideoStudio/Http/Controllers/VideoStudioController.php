@@ -181,6 +181,49 @@ class VideoStudioController extends Controller
     }
 
     /**
+     * Jana video AI daripada brief (teks-ke-video, async).
+     */
+    public function aiGenerate(Request $request): JsonResponse
+    {
+        $v = Validator::make($request->all(), [
+            'prompt' => ['required', 'string', 'max:2000'],
+            'format' => ['nullable', 'string', 'in:9:16,16:9,1:1'],
+            'title' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        if ($v->fails()) {
+            return $this->ralatValidasi($v);
+        }
+
+        $data = $v->validated();
+        $hasil = $this->render->mulaAi((int) $this->render->tenantId(), $data);
+
+        return response()->json([
+            'success' => $hasil['success'],
+            'message' => $hasil['success']
+                ? "Queued — we'll have it ready shortly."
+                : ($hasil['error'] ?? 'Penjanaan video gagal.'),
+            'data' => [
+                'project_id' => $hasil['project_id'],
+                'job_id' => $hasil['job_id'],
+            ],
+        ], $hasil['success'] ? 202 : 422);
+    }
+
+    /**
+     * Status video AI (dan URL bila siap).
+     */
+    public function aiStatus(int $projectId): JsonResponse
+    {
+        $projek = VideoProject::where('source', VideoProject::SOURCE_AI)->findOrFail($projectId);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->render->statusAi($projek),
+        ]);
+    }
+
+    /**
      * Kemas kini kemajuan (dipanggil oleh pekerja render).
      */
     public function progress(Request $request, int $id): JsonResponse

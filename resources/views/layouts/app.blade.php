@@ -43,6 +43,7 @@
                         ['Pembantu Peribadi', '/app/personal-ai', '◇'],
                         ['Automasi Aliran', '/app/flows', '⇄'],
                         ['AI Gateway', '/app/ai-gateway', '⚡'],
+                        ['Video Studio', '/app/video-studio', '▷'],
                     ],
                     'B-POS' => [
                         ['Semua B-POS', '/app/bpos', '▦'],

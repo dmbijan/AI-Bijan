@@ -53,4 +53,26 @@ return [
     */
     'default_provider_kind' => env('OPEN_GEN_AI_DEFAULT_KIND', 'openai'),
 
+    /*
+    | Replicate — kunci platform (fallback bila tenant tiada provider sendiri).
+    | ⚠️ Kunci sebenar hanya dalam .env pelayan; JANGAN tulis dalam kod.
+    */
+    'replicate_base_url' => env('REPLICATE_BASE_URL', 'https://api.replicate.com/v1'),
+    'replicate_api_key' => env('REPLICATE_API_KEY'),
+
+    /*
+    | Video AI — penjanaan teks-ke-video async (submit + poll).
+    |
+    | Replicate boleh pulangkan status `starting`/`processing`; permintaan
+    | dipecah kepada hantar (respond-async) dan semak (GET prediction).
+    */
+    'video_model' => env('OPEN_GEN_AI_VIDEO_MODEL', 'wan-video/wan-2.5-t2v-fast'),
+
+    'video' => [
+        'model' => env('OPEN_GEN_AI_VIDEO_MODEL', 'wan-video/wan-2.5-t2v-fast'),
+        'monthly_cap' => (int) env('OPEN_GEN_AI_VIDEO_MONTHLY_CAP', 20),
+        // Kadar jejak kos (RM sesaat masa ramalan) — bukan harga pelanggan.
+        'cost_per_second' => (float) env('OPEN_GEN_AI_VIDEO_COST_PER_SECOND', 0.03),
+    ],
+
 ];
