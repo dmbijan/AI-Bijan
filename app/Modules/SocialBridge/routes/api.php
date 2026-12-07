@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\SocialBridge\Http\Controllers\OAuthController;
 use App\Modules\SocialBridge\Http\Controllers\SocialBridgeController;
 use Illuminate\Support\Facades\Route;
 
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 
 // Akaun
 Route::get('/accounts', [SocialBridgeController::class, 'accounts'])->middleware('perm:social_bridge.view');
+
+// T-251b: OAuth one-click connect (start sahaja; callback awam didaftar dalam ServiceProvider).
+Route::get('/oauth/{platform}/start', [OAuthController::class, 'mula'])->middleware('perm:social_bridge.manage');
 Route::post('/accounts', [SocialBridgeController::class, 'connectAccount'])->middleware('perm:social_bridge.manage');
 Route::delete('/accounts/{id}', [SocialBridgeController::class, 'disconnectAccount'])->middleware('perm:social_bridge.manage');
 

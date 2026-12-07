@@ -71,6 +71,7 @@
                         ['Sales Copilot', '/app/sales-copilot', '✦'],
                     ],
                     'Pemasaran' => [
+                        ['Social Accounts', '/app/social', '⇢'],
                         ['Kempen', '/app/marketing', '◈'],
                         ['Kempen Blast', '/app/blast', '⚡'],
                         ['B-Site', '/app/site', '▩'],
